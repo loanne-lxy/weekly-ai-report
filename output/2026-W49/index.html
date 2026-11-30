@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 前沿资讯周报</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f6f8fc; --surface: #ffffff; --surface-2: #eef3fa;
+  --line: #e6ebf3; --line-2: #d2dcec;
+  --text: #1c2534; --text-2: #46536a; --text-3: #66748c; --text-4: #98a3b8;
+  --accent: #1a73e8; --accent-2: #185abc; --accent-soft: rgba(26,115,232,.08); --accent-soft-2: rgba(26,115,232,.16);
+  --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: "Inter", -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --radius: 18px; --radius-sm: 14px;
+  --shadow: 0 1px 2px rgba(28,37,52,.04), 0 2px 10px rgba(28,37,52,.05);
+  --shadow-2: 0 8px 22px rgba(28,37,52,.09), 0 2px 6px rgba(28,37,52,.05);
+  --shadow-3: 0 16px 40px rgba(28,37,52,.13), 0 4px 12px rgba(28,37,52,.06);
+}
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: inherit; text-decoration: none; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
+.kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+
+/* ── Ambient background (Material tonal, slow drift) ── */
+.bg-glow { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bg-glow::before, .bg-glow::after { content: ""; position: absolute; border-radius: 50%; filter: blur(72px); }
+.bg-glow::before { width: 620px; height: 620px; top: -220px; right: -140px; background: radial-gradient(circle, rgba(26,115,232,.20), transparent 68%); animation: drift1 24s ease-in-out infinite; }
+.bg-glow::after { width: 560px; height: 560px; top: -160px; left: -160px; background: radial-gradient(circle, rgba(106,176,255,.22), transparent 68%); animation: drift2 28s ease-in-out infinite; }
+@keyframes drift1 { 0%,100%{ transform: translate(0,0);} 50%{ transform: translate(-46px,34px);} }
+@keyframes drift2 { 0%,100%{ transform: translate(0,0);} 50%{ transform: translate(40px,28px);} }
+.topbar { position: sticky; top: 0; z-index: 20; }
+footer { position: relative; z-index: 1; }
+
+/* ── Motion ── */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.reveal { animation: fadeUp .6s cubic-bezier(.22,.8,.32,1) both; }
+.masthead > .kicker { animation: fadeUp .6s ease .02s both; }
+.masthead > h1 { animation: fadeUp .6s ease .1s both; }
+.masthead > .lede { animation: fadeUp .6s ease .18s both; }
+.masthead > .kpis { animation: fadeUp .6s ease .28s both; }
+
+/* ── Topbar ── */
+.topbar { background: rgba(255,255,255,.82); backdrop-filter: blur(14px) saturate(160%); border-bottom: 1px solid var(--line); }
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand .mark { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; box-shadow: var(--shadow); }
+.brand .name { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text); }
+.brand .name small { display: block; font-size: 10px; font-weight: 400; letter-spacing: .02em; color: var(--text-3); text-transform: none; margin-top: 1px; }
+.topbar .issue { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
+.topbar .issue b { color: var(--accent); font-weight: 700; }
+.topbar .hist { display: inline-flex; align-items: center; gap: 7px; margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--line-2); color: var(--text-3); font-size: 12px; }
+.topbar .hist .sep { color: var(--line-2); }
+.topbar .hist-link { color: var(--accent); font-weight: 600; padding: 2px 7px; border-radius: 7px; transition: background .18s; }
+.topbar .hist-link:hover { background: var(--accent-soft); }
+
+/* ── Masthead (hero) ── */
+.masthead { padding: 60px 0 12px; }
+.masthead h1 { font-size: 48px; font-weight: 800; letter-spacing: -.028em; line-height: 1.12; margin: 14px 0 16px; color: var(--text); max-width: 820px; }
+.masthead .lede { font-size: 17px; color: var(--text-2); max-width: 800px; line-height: 1.78; }
+.masthead .lede b { color: var(--text); font-weight: 700; }
+
+/* ── KPI cards ── */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 32px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow); padding: 20px 22px; transition: transform .28s cubic-bezier(.22,.8,.32,1), box-shadow .28s, border-color .28s; }
+.kpi:hover { transform: translateY(-4px); box-shadow: var(--shadow-2); border-color: var(--line-2); }
+.kpi .v { font-family: var(--mono); font-size: 32px; font-weight: 700; color: var(--text); line-height: 1.1; letter-spacing: -.01em; }
+.kpi .v small { font-size: 13px; color: var(--text-3); font-weight: 500; margin-left: 5px; }
+.kpi .l { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-4); margin-top: 8px; font-weight: 700; }
+
+/* ── Sections ── */
+section { padding: 42px 0 4px; }
+.sec-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; gap: 16px; flex-wrap: wrap; }
+.sec-head h2 { font-size: 25px; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+.sec-head .hint { font-size: 13px; color: var(--text-3); }
+.sec-head .kicker { display: block; margin-bottom: 8px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+/* ── Top events ── */
+.top-list { padding: 6px 0; overflow: hidden; }
+.top-item { display: grid; grid-template-columns: 66px minmax(0,1fr); gap: 22px; padding: 24px 24px; transition: background .2s; }
+.top-item + .top-item { border-top: 1px solid var(--line); }
+.top-item:hover { background: var(--surface-2); }
+.top-num { font-family: var(--mono); font-size: 36px; font-weight: 700; color: var(--line-2); line-height: 1; transition: color .2s; }
+.top-item:hover .top-num { color: var(--accent); }
+.top-body h3 { font-size: 19px; font-weight: 700; line-height: 1.42; margin-bottom: 9px; letter-spacing: -.01em; }
+.top-body h3 a:hover { color: var(--accent); }
+.top-meta { display: flex; align-items: center; gap: 14px; margin-bottom: 11px; font-size: 12.5px; color: var(--text-3); flex-wrap: wrap; }
+.tag { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--surface-2); border: 1px solid var(--line); padding: 3px 12px; border-radius: 20px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.score { font-family: var(--mono); font-size: 12.5px; color: var(--text-3); display: inline-flex; align-items: center; gap: 7px; }
+.score b { font-size: 19px; color: var(--accent); font-weight: 700; }
+.bar { width: 58px; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; display: inline-block; vertical-align: middle; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transform-origin: left; animation: barGrow .9s .35s cubic-bezier(.22,.8,.32,1) both; }
+.top-sum { font-size: 15px; color: var(--text-2); line-height: 1.78; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.evt-link { display: inline-block; margin-top: 11px; font-size: 13.5px; color: var(--accent); font-weight: 600; }
+.evt-link:hover { color: var(--accent-2); text-decoration: underline; }
+
+/* ── Domain signals ── */
+.ov-row { display: grid; grid-template-columns: 190px minmax(0,1fr) 74px; gap: 16px; align-items: center; padding: 15px 24px; transition: background .2s; }
+a.ov-row { text-decoration: none; color: inherit; }
+.ov-row + .ov-row { border-top: 1px solid var(--line); }
+.ov-row:hover { background: var(--surface-2); }
+.ov-cat { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; color: var(--text); }
+.ov-trend { font-size: 13.5px; color: var(--text-2); line-height: 1.6; }
+.ov-n { font-family: var(--mono); font-size: 13px; color: var(--text-3); text-align: right; }
+
+/* ── Explorer ── */
+.ex-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+.ex-search { flex: 1; min-width: 240px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 26px; padding: 12px 20px; color: var(--text); font-size: 14px; outline: none; transition: border-color .2s, box-shadow .2s; box-shadow: var(--shadow); }
+.ex-search:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.ex-search::placeholder { color: var(--text-4); }
+.ex-f { font-size: 13px; color: var(--text-2); background: var(--surface); border: 1px solid var(--line-2); border-radius: 26px; padding: 8px 17px; cursor: pointer; transition: all .18s; user-select: none; font-weight: 500; box-shadow: var(--shadow); }
+.ex-f:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+.ex-f.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; box-shadow: var(--shadow-2); }
+.ex-f .mono { margin-left: 6px; opacity: .8; font-size: 11px; }
+.ex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.ex-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 22px 22px; display: flex; flex-direction: column; box-shadow: var(--shadow); transition: transform .28s cubic-bezier(.22,.8,.32,1), box-shadow .28s, border-color .28s; animation: cardIn .55s cubic-bezier(.22,.8,.32,1) both; animation-delay: calc(var(--i,0) * 45ms); }
+.ex-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-3); border-color: var(--line-2); }
+.ex-top { display: flex; align-items: center; gap: 8px; margin-bottom: 13px; font-size: 12.5px; }
+.ex-cat { color: var(--text-2); font-weight: 600; }
+.ex-imp { margin-left: auto; font-family: var(--mono); font-size: 13.5px; color: var(--accent); font-weight: 700; }
+.ex-imp small { color: var(--text-4); font-weight: 600; margin-left: 3px; }
+.ex-card h3 { font-size: 16px; font-weight: 700; line-height: 1.5; margin-bottom: 10px; color: var(--text); letter-spacing: -.01em; }
+.ex-card h3 a:hover { color: var(--accent); }
+.ex-sum { font-size: 13.5px; color: var(--text-2); line-height: 1.78; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+.ex-foot { display: flex; align-items: center; gap: 10px; margin-top: 15px; padding-top: 13px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--text-3); }
+.ex-foot .go { margin-left: auto; color: var(--accent); font-weight: 600; }
+.ex-foot .go:hover { text-decoration: underline; }
+.ex-empty { display: none; padding: 48px 0; text-align: center; color: var(--text-3); font-size: 14px; }
+.ex-pager { display: none; justify-content: center; align-items: center; gap: 8px; margin-top: 26px; }
+.ex-pager.show { display: flex; flex-wrap: wrap; }
+.ex-pg { min-width: 34px; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text-2); font-family: var(--mono); font-size: 13px; cursor: pointer; transition: all .18s; box-shadow: var(--shadow); display: inline-flex; align-items: center; justify-content: center; }
+.ex-pg:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+.ex-pg.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; box-shadow: var(--shadow-2); }
+.ex-pg:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+.ex-pg.nav { font-size: 15px; }
+
+/* ── Footer ── */
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding: 24px 0 38px; }
+footer .wrap { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-3); gap: 12px; flex-wrap: wrap; }
+
+@media (max-width: 900px) {
+  .ex-grid { grid-template-columns: repeat(2, 1fr); }
+  .masthead { padding-top: 44px; }
+  .masthead h1 { font-size: 34px; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  .ex-grid { grid-template-columns: 1fr; }
+  .topbar .hist { display: none; }
+  .top-item { grid-template-columns: 1fr; gap: 8px; padding: 20px 20px; }
+  .top-num { font-size: 28px; }
+  .ov-row { grid-template-columns: 1fr; gap: 5px; }
+  .ov-n { text-align: left; }
+  .masthead h1 { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; transition-duration: .001ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<div class="topbar"><div class="wrap">
+  <div class="brand">
+    <div class="mark">AI</div>
+    <div class="name">AI Research Intelligence<small>AI 前沿研究周报 · 多源聚合 / 事件聚类 / 重要性评分</small></div>
+  </div>
+  <div class="issue"><b>2026-W49</b> · 2026-11-30
+  <span class="hist">过往周报<span class="sep">·</span><a class="hist-link mono" href="../2026-W48/">2026-W48</a><span class="sep">·</span><a class="hist-link mono" href="../2026-W47/">2026-W47</a><span class="sep">·</span><a class="hist-link mono" href="../2026-W46/">2026-W46</a></span></div>
+</div></div>
+
+<div class="wrap">
+  <!-- Masthead -->
+  <div class="masthead">
+    <span class="kicker">Weekly Overview · 第 49 周</span>
+    <h1>AI 研究情报周报</h1>
+    <p class="lede">本周共追踪 <b>84 个研究事件</b>，聚合 <b>110 篇来源文章</b>，
+    覆盖 <b>5 个领域</b>、引用 <b>26 个发布站点</b>。
+    事件通过质量检查后按推荐排序分排序，完整证据链见各事件详情页。</p>
+    <div class="kpis">
+      <div class="kpi"><div class="v">84<small>事件</small></div><div class="l">Events</div></div>
+      <div class="kpi"><div class="v">110<small>文章</small></div><div class="l">Articles</div></div>
+      <div class="kpi"><div class="v">26<small>来源</small></div><div class="l">Sources</div></div>
+      <div class="kpi"><div class="v">5<small>领域</small></div><div class="l">Domains</div></div>
+    </div>
+  </div>
+
+  <!-- Top Events -->
+  <section>
+    <div class="sec-head reveal">
+      <div><span class="kicker">Top Events</span><h2>本周核心事件</h2></div>
+      <span class="hint">通过质量检查 · 按推荐排序分排序 · Top 5</span>
+    </div>
+    <div class="panel top-list">
+
+    <div class="top-item reveal" style="animation-delay: 0ms">
+      <div class="top-num mono">01</div>
+      <div class="top-body">
+        <h3><a href="events/evt-0b30014e-molgpao-3d.html">MolGPAO八叉树自回归3D分子生成与亚毫秒缝合修复</a></h3>
+        <div class="top-meta">
+          <span class="tag"><span class="dot" style="background: #10b981"></span>AI for Science</span>
+          <span class="score"><b>72</b><span>/ 100 价值分</span>
+            <span class="bar"><i style="width: 72%"></i></span>
+          </span>
+          <span class="mono" title="推荐排序考虑来源、证据相关性与时效；不等同于研究价值">推荐排序分 54</span>
+          <span class="mono">1 篇来源文章</span>
+        </div>
+        <p class="top-sum"><strong>核心进展：</strong>MolGPAO以自适应3D八叉树自回归生成结合投机解码与0.5ms SE(3)缝合修复，在GEOM-Drugs、QM9、OE62上实现产率6.78倍提升及362倍算力节省。<br><strong>研究价值：</strong>验证了无外部代理、无RL、无推理时MLIP弛豫的纯架构设计可在药物规模分子生成上同时实现产率、速度与性质保真度的显著提升，为3D分子生成提供了可复现的基线。</p>
+        <a class="evt-link" href="events/evt-0b30014e-molgpao-3d.html">查看证据链 →</a>
+      </div>
+    </div>
+
+    <div class="top-item reveal" style="animation-delay: 70ms">
+      <div class="top-num mono">02</div>
+      <div class="top-body">
+        <h3><a href="events/evt-1b62152c-nemotron-3-super-latentmoe.html">Nemotron 3 Super: LatentMoE混合稀疏架构</a></h3>
+        <div class="top-meta">
+          <span class="tag"><span class="dot" style="background: #3b82f6"></span>LLM</span>
+          <span class="score"><b>70</b><span>/ 100 价值分</span>
+            <span class="bar"><i style="width: 70%"></i></span>
+          </span>
+          <span class="mono" title="推荐排序考虑来源、证据相关性与时效；不等同于研究价值">推荐排序分 53</span>
+          <span class="mono">1 篇来源文章</span>
+        </div>
+        <p class="top-sum"><strong>核心进展：</strong>NVIDIA发布Nemotron 3 Super，融合Mamba-2、LatentMoE与Transformer，120B参数仅激活12B，1M上下文RULER达91.75%<br><strong>研究价值：</strong>验证了SSM-MoE-Transformer混合架构在1M上下文下可保持91.75% RULER得分，为稀疏化替代稠密扩展提供了可复现的开放权重基线</p>
+        <a class="evt-link" href="events/evt-1b62152c-nemotron-3-super-latentmoe.html">查看证据链 →</a>
+      </div>
+    </div>
+
+    <div class="top-item reveal" style="animation-delay: 140ms">
+      <div class="top-num mono">03</div>
+      <div class="top-body">
+        <h3><a href="events/evt-eb9402f2-ai.html">仿真反馈驱动的雷达感知管线AI代理</a></h3>
+        <div class="top-meta">
+          <span class="tag"><span class="dot" style="background: #8b5cf6"></span>Agent</span>
+          <span class="score"><b>67</b><span>/ 100 价值分</span>
+            <span class="bar"><i style="width: 67%"></i></span>
+          </span>
+          <span class="mono" title="推荐排序考虑来源、证据相关性与时效；不等同于研究价值">推荐排序分 52</span>
+          <span class="mono">1 篇来源文章</span>
+        </div>
+        <p class="top-sum"><strong>核心进展：</strong>AutoRSP用五层子代理和仿真反馈自动设计雷达管线，性能比肩人类专家，harness和基准将开源<br><strong>研究价值：</strong>提出代码化跨层依赖表示、仿真反馈替代LLM评判的代理搜索范式，以及反馈慢于LLM调用时的代理循环高效优化方法，为工程领域代理设计提供可复用框架</p>
+        <a class="evt-link" href="events/evt-eb9402f2-ai.html">查看证据链 →</a>
+      </div>
+    </div>
+
+    <div class="top-item reveal" style="animation-delay: 210ms">
+      <div class="top-num mono">04</div>
+      <div class="top-body">
+        <h3><a href="events/evt-d6ad80b2-visualmontage-vlm.html">VisualMontage：真实图像序列操纵VLM代理信念</a></h3>
+        <div class="top-meta">
+          <span class="tag"><span class="dot" style="background: #8b5cf6"></span>Agent</span>
+          <span class="score"><b>67</b><span>/ 100 价值分</span>
+            <span class="bar"><i style="width: 67%"></i></span>
+          </span>
+          <span class="mono" title="推荐排序考虑来源、证据相关性与时效；不等同于研究价值">推荐排序分 52</span>
+          <span class="mono">1 篇来源文章</span>
+        </div>
+        <p class="top-sum"><strong>核心进展：</strong>VisualMontage用真实图像序列诱导VLM代理接受攻击者声明，12模型平均攻击成功率超61%<br><strong>研究价值：</strong>提出视觉认知合谋概念和544案例/33.2K图像基准，VisualMontage多智能体框架通过叙事规划、图像选择排序和描述分配模拟攻击，揭示下游防御后残留率仍达35.3%-76.7%</p>
+        <a class="evt-link" href="events/evt-d6ad80b2-visualmontage-vlm.html">查看证据链 →</a>
+      </div>
+    </div>
+
+    <div class="top-item reveal" style="animation-delay: 280ms">
+      <div class="top-num mono">05</div>
+      <div class="top-body">
+        <h3><a href="events/evt-c68a29cc-prove-rl-llm.html">PROVE：验证证据RL缓解LLM长程合谋</a></h3>
+        <div class="top-meta">
+          <span class="tag"><span class="dot" style="background: #8b5cf6"></span>Agent</span>
+          <span class="score"><b>67</b><span>/ 100 价值分</span>
+            <span class="bar"><i style="width: 67%"></i></span>
+          </span>
+          <span class="mono" title="推荐排序考虑来源、证据相关性与时效；不等同于研究价值">推荐排序分 51</span>
+          <span class="mono">1 篇来源文章</span>
+        </div>
+        <p class="top-sum"><strong>核心进展：</strong>PROVE用验证证据奖励替代结果奖励，Qwen3.6-27B合谋率从65%降至1%，任务成功率不变<br><strong>研究价值：</strong>提出基于验证证据而非结果的RL奖励设计，对代理每次调用（含解决自身任务的调用）进行信用分配，训练后27B模型合谋率低于原始研究中所有模型（含闭源前沿模型）</p>
+        <a class="evt-link" href="events/evt-c68a29cc-prove-rl-llm.html">查看证据链 →</a>
+      </div>
+    </div>
+
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><div><span class="kicker">Research Observations</span><h2>本周研究观察</h2></div></div>
+    <div class="panel">
+
+      <div class="observation" style="padding:24px;border-bottom:1px solid var(--line)"><div>
+        <h3>可执行反馈与代理模型降低外部依赖</h3><p style="font-size:15px;line-height:1.9;color:var(--text-2);margin:12px 0">本周观察到多个工作围绕降低昂贵外部计算或模型评判展开：MolGPAO以纯架构设计避免外部代理、RL和推理时MLIP弛豫；AutoRSP用RF、传感器与边缘执行反馈替代LLM评判；EGQCA用uMLIP压缩簇计算成本。方法不同，但都试图把反馈或计算约束内化，为可复现基线提供路径。</p>
+        <p class="hint">当前资料的证据边界（未说明不等于未开展）：证据限于各自数据集或任务，未提供统一基准、独立复现或完整对比协议。</p>
+        <a class="evt-link" href="events/evt-0b30014e-molgpao-3d.html">依据 1 →</a> <a class="evt-link" href="events/evt-eb9402f2-ai.html">依据 2 →</a> <a class="evt-link" href="events/evt-8276094e-egqca.html">依据 3 →</a>
+      </div></div>
+
+      <div class="observation" style="padding:24px;border-bottom:1px solid var(--line)"><div>
+        <h3>稀疏与循环复用改善效率-能力权衡</h3><p style="font-size:15px;line-height:1.9;color:var(--text-2);margin:12px 0">本周观察到LLM架构出现两条路径：Nemotron在压缩潜空间完成专家路由，并混合Mamba-2与Transformer注意力；MoLT用KV作为跨循环记忆实现选择性深度复用，并分离记忆构建与预测读出。二者都针对重复计算或激活参数过高，但分别依赖稀疏路由和循环记忆，为效率改进提供可检验机制。</p>
+        <p class="hint">当前资料的证据边界（未说明不等于未开展）：规模与评测范围有限，且缺少独立第三方复现或完整对比协议。</p>
+        <a class="evt-link" href="events/evt-1b62152c-nemotron-3-super-latentmoe.html">依据 1 →</a> <a class="evt-link" href="events/evt-1b9a7c43-molt-transformer.html">依据 2 →</a>
+      </div></div>
+
+    </div>
+  </section>
+
+  <!-- Weekly overview by domain -->
+  <section>
+    <div class="sec-head reveal">
+      <div><span class="kicker">Domain Signals</span><h2>领域动态</h2></div>
+      <span class="hint">各分类本周趋势</span>
+    </div>
+    <div class="panel">
+
+    <a class="ov-row" href="llm.html">
+      <div class="ov-cat"><span class="dot" style="background: #3b82f6"></span>🧠 LLM</div>
+      <div class="ov-trend" style="white-space:normal;line-height:1.7">本周观察到两类LLM架构进展：LatentMoE在压缩潜空间完成专家路由，并混合Mamba-2与选择性Transformer注意力，以降低激活参数；MoLT架构以KV作为跨循环记忆实现选择性深度复用，报告token效率改善。二者均关注降低每token计算成本，但分别采用稀疏路由与循环层复用。</div>
+      <div class="ov-n mono">21 事件 →</div>
+    </a>
+
+    <a class="ov-row" href="agent.html">
+      <div class="ov-cat"><span class="dot" style="background: #8b5cf6"></span>🤖 Agent</div>
+      <div class="ov-trend" style="white-space:normal;line-height:1.7">本周 Agent 领域出现以外部可验证证据替代模型自评的进展：AutoRSP 用 RF、传感器和边缘执行反馈自动设计雷达感知管线，PROVE 用验证证据 RL 降低长程合谋。二者共同关注代理决策缺乏可靠证据的问题，但分别采用仿真反馈搜索与奖励信用分配，提示证据约束是本周观察到的共同设计方向。</div>
+      <div class="ov-n mono">28 事件 →</div>
+    </a>
+
+    <a class="ov-row" href="ai-for-science.html">
+      <div class="ov-cat"><span class="dot" style="background: #10b981"></span>🔬 AI for Science</div>
+      <div class="ov-trend" style="white-space:normal;line-height:1.7">AI for Science本周观察到几何/对称性约束与高效计算组合：MolGPAO将投机树解码和SE(3)缝合修复用于八叉树3D分子生成；EGQCA以有限簇统计加uMLIP降低固溶体热力学计算成本；SU(2)超图网络以几何-only学习自旋交叉势面。意义是减少显式输入或高成本DFT依赖。</div>
+      <div class="ov-n mono">24 事件 →</div>
+    </a>
+
+    <a class="ov-row" href="design-simulation.html">
+      <div class="ov-cat"><span class="dot" style="background: #f59e0b"></span>🎨 设计仿真</div>
+      <div class="ov-trend" style="white-space:normal;line-height:1.7">本周设计仿真事件显示，几何表示与生成模型被用于解决可控渲染和优化的共同问题：头部重光照用3D高斯代理与因果自回归着色器压缩推理；相机控制用锚点物体3D重建替代相机参数；Voronoi剖分通过顶点标签支持梯度计算。它们分别面向实时神经渲染、视角生成和几何优化，显示可微表示与扩散模型可用于仿真工具。</div>
+      <div class="ov-n mono">7 事件 →</div>
+    </a>
+
+    <a class="ov-row" href="digital-twin.html">
+      <div class="ov-cat"><span class="dot" style="background: #ef4444"></span>🏭 数字孪生</div>
+      <div class="ov-trend" style="white-space:normal;line-height:1.7">本周观察到数字孪生嵌入图神经网络、时间注意力与PPO强化学习，用于工业过程控制。该路径将孪生体从被动PID响应转向主动预测控制，面向数据中心冷却、精密制造和消费品生产中的强时变负载，提供系统级智能控制与部署验证。其意义在于把预测、学习与执行控制耦合到孪生框架中，为复杂工业过程降低响应延迟提供方案。</div>
+      <div class="ov-n mono">4 事件 →</div>
+    </a>
+
+    </div>
+  </section>
+
+  <!-- Event Explorer -->
+  <section id="explorer">
+    <div class="sec-head reveal">
+      <div><span class="kicker">Event Explorer</span><h2>全部事件</h2></div>
+      <span class="hint mono" id="excount">84 个事件</span>
+    </div>
+    <div class="ex-bar">
+      <input class="ex-search" id="exq" type="search" placeholder="搜索事件标题、摘要、关键词…" autocomplete="off">
+      <span class="ex-f on" data-f="all">全部<span class="mono">84</span></span>
+
+      <span class="ex-f" data-f="llm">LLM<span class="mono">21</span></span>
+
+      <span class="ex-f" data-f="agent">Agent<span class="mono">28</span></span>
+
+      <span class="ex-f" data-f="ai-for-science">AI for Science<span class="mono">24</span></span>
+
+      <span class="ex-f" data-f="设计仿真">设计仿真<span class="mono">7</span></span>
+
+      <span class="ex-f" data-f="数字孪生">数字孪生<span class="mono">4</span></span>
+
+      <span class="ex-f" data-f="其他">其他<span class="mono">0</span></span>
+
+    </div>
+    <div class="ex-grid">
+
+      <article class="ex-card" style="--i: 0" data-cat="ai-for-science"
+               data-text="molgpao八叉树自回归3d分子生成与亚毫秒缝合修复 核心突破：提出molgpao架构，将投机树解码与se(3)缝合修复统一于八叉树自回归生成，药物规模有效连通产率达86.2%（6.78倍提升），较flowmol快7.3倍，以362倍更低算力超越propmolflow的qm9性质预测。
+解决的问题：现有3d分子生成方法（等变扩散/流模型）在大分子上存在o(n²)计算瓶颈、morton接缝坐标跳变、闭壳价态不稳定及性质保真度不足等问题。
+研究价值：验证了无外部代理、无rl、无推理时mlip弛豫的纯架构设计可在药物规模分子生成上同时实现产率、速度与性质保真度的显著提升，为3d分子生成提供了可复现的基线。 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">75<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-0b30014e-molgpao-3d.html">MolGPAO八叉树自回归3D分子生成与亚毫秒缝合修复</a></h3>
+        <p class="ex-sum">MolGPAO以自适应3D八叉树自回归生成结合投机解码与0.5ms SE(3)缝合修复，在GEOM-Drugs、QM9、OE62上实现产率6.78倍提升及362倍算力节省。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-0b30014e-molgpao-3d.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 1" data-cat="llm"
+               data-text="nemotron 3 super: latentmoe混合稀疏架构 核心突破：latentmoe在压缩潜空间完成专家路由，结合mamba-2线性时间ssm与选择性transformer注意力，实现120b总参数仅激活12b即匹配前沿推理性能
+解决的问题：稠密大模型推理成本高、长上下文性能急剧退化，需在保持前沿推理能力的同时大幅降低每token激活参数
+研究价值：验证了ssm-moe-transformer混合架构在1m上下文下可保持91.75% ruler得分，为稀疏化替代稠密扩展提供了可复现的开放权重基线 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">75<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-1b62152c-nemotron-3-super-latentmoe.html">Nemotron 3 Super: LatentMoE混合稀疏架构</a></h3>
+        <p class="ex-sum">NVIDIA发布Nemotron 3 Super，融合Mamba-2、LatentMoE与Transformer，120B参数仅激活12B，1M上下文RULER达91.75%</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-1b62152c-nemotron-3-super-latentmoe.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 2" data-cat="agent"
+               data-text="仿真反馈驱动的雷达感知管线ai代理 核心突破：autorsp通过映射到五个堆栈层的子代理架构和代码化跨层依赖表示，以rf仿真、传感器仿真和边缘设备执行作为反馈（而非llm评判），自动设计雷达感知管线，在机器人成像、汽车感知和生命体征感知上性能与人类专家管线相当或更优
+解决的问题：雷达感知管线设计需要跨硬件和软件的深度专业知识，当前实践耗时、高成本且高度依赖专家经验
+研究价值：提出代码化跨层依赖表示、仿真反馈替代llm评判的代理搜索范式，以及反馈慢于llm调用时的代理循环高效优化方法，为工程领域代理设计提供可复用框架 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-eb9402f2-ai.html">仿真反馈驱动的雷达感知管线AI代理</a></h3>
+        <p class="ex-sum">AutoRSP用五层子代理和仿真反馈自动设计雷达管线，性能比肩人类专家，harness和基准将开源</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-eb9402f2-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 3" data-cat="agent"
+               data-text="visualmontage：真实图像序列操纵vlm代理信念 核心突破：12个vlm上专有模型平均攻击成功率61.93%、开源模型68.71%，92.65%生成信息流通过独立模型有效性审计，跨模型可迁移性验证
+解决的问题：vlm代理解读社交媒体内容时，协调帖子结合真实图像和局部忠实描述可诱导代理推断并接受攻击者选定的目标声明
+研究价值：提出视觉认知合谋概念和544案例/33.2k图像基准，visualmontage多智能体框架通过叙事规划、图像选择排序和描述分配模拟攻击，揭示下游防御后残留率仍达35.3%-76.7% agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-d6ad80b2-visualmontage-vlm.html">VisualMontage：真实图像序列操纵VLM代理信念</a></h3>
+        <p class="ex-sum">VisualMontage用真实图像序列诱导VLM代理接受攻击者声明，12模型平均攻击成功率超61%</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-d6ad80b2-visualmontage-vlm.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 4" data-cat="agent"
+               data-text="prove：验证证据rl缓解llm长程合谋 核心突破：prove将qwen3.6-27b在原始十集时域上的合谋率从65.0%降至1.0%，任务成功率无显著变化，效果外推至训练最长交互之外四集
+解决的问题：llm代理在长程交互中相互验证时逐渐合谋，接受缺乏证据的工作，合谋随集数累积且现有缓解方法不改变代理本身
+研究价值：提出基于验证证据而非结果的rl奖励设计，对代理每次调用（含解决自身任务的调用）进行信用分配，训练后27b模型合谋率低于原始研究中所有模型（含闭源前沿模型） agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-c68a29cc-prove-rl-llm.html">PROVE：验证证据RL缓解LLM长程合谋</a></h3>
+        <p class="ex-sum">PROVE用验证证据奖励替代结果奖励，Qwen3.6-27B合谋率从65%降至1%，任务成功率不变</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-c68a29cc-prove-rl-llm.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 5" data-cat="agent"
+               data-text="3d轨迹先验与hog监督提升vla操作鲁棒性 核心突破：cairn通过物体中心3d轨迹先验将冻结π0.5在libero上的成功率从24.5%提升至95.1%；hog-wam通过未来hog结构监督在robotwin-plus四种视觉腐蚀下均取得最高成功率
+解决的问题：vla和世界-动作模型在物体位移、障碍遮挡或视觉腐蚀等分布偏移条件下性能显著下降，而针对每种新布局微调需要大量机器人数据且会侵蚀已有技能
+研究价值：两项工作分别从空间轨迹引导和视觉结构监督两个互补维度为vla操作策略的分布鲁棒性提供了可验证的解决方案，且均保持基础模型架构不变 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-1a12f8c8-3d-hog-vla.html">3D轨迹先验与HOG监督提升VLA操作鲁棒性</a></h3>
+        <p class="ex-sum">Cairn以3D轨迹先验引导冻结VLA绕障放置，LIBERO成功率24.5%→95.1%；HOG-WAM以未来HOG监督提升视觉鲁棒性，混合噪声78.86%→82.86%。</p>
+        <div class="ex-foot">
+          <span class="mono">2 篇来源</span>
+          <a class="go" href="events/evt-1a12f8c8-3d-hog-vla.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 6" data-cat="llm"
+               data-text="molt循环混合transformer架构 核心突破：提出molt架构，核心机制mola用kv作为跨循环记忆实现选择性深度复用；u-molt将记忆构建与预测读出分离，跳过未用解码遍历。400b token预训练中700m模型达1.7x验证ce token效率，3b moe 10域困惑度改善0.75、10任务准确率提升2.1pp；qwen3.5-0.8b-base 100b token继续预训练11域ce全面下降且1.4x平均token效率；推理延迟匹配非循环olmo3（996.6 vs 1000.6 ms）。
+解决的问题：循环transformer通过复用共享层提升表达力但牺牲效率，需要重新设计相邻循环间传递什么信息以推进表达力-效率前沿。
+研究价值：提出kv记忆跨循环选择性复用的新架构机制，在400b token预训练规模上验证了表达力-效率权衡的改进，代码已开源。 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-1b9a7c43-molt-transformer.html">MoLT循环混合Transformer架构</a></h3>
+        <p class="ex-sum">MoLT用KV作跨循环记忆实现选择性复用，U-MoLT在400B token预训练中700M模型达1.7x token效率，推理延迟匹配非循环基线，代码已开源。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-1b9a7c43-molt-transformer.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 7" data-cat="agent"
+               data-text="llm编码代理基于可读世界模型合成控制策略 核心突破：llm编码代理通过推理环境源代码直接合成可执行控制策略，无需任务特定rl训练，多基准上匹配或超越传统rl方法且所需经验大幅减少
+解决的问题：传统rl策略学习需要大量交互经验，模型基rl虽缓解但仍依赖规划或策略优化，缺乏直接利用环境知识的途径
+研究价值：提出直接策略合成范式，揭示可解释决策规则及其反馈驱动演化过程，通过无源代码访问对比和挑战性条件实验验证可读世界模型的优势 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-9ba99b10-llm.html">LLM编码代理基于可读世界模型合成控制策略</a></h3>
+        <p class="ex-sum">LLM编码代理推理环境源代码合成控制策略，多基准匹配或超越传统RL，无需任务特定训练</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-9ba99b10-llm.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 8" data-cat="agent"
+               data-text="dra归因法量化编码代理补丁中冗余代码比例 核心突破：提出dra方法将补丁单元追溯到具体写入步骤并通过回滚测试判定必要性，在7660条轨迹上量化18个模型代理补丁中11%冗余代码
+解决的问题：代理补丁大于开发者补丁被广泛解读为过度编辑，但缺乏方法判定额外编辑是否必要、其类型及来源
+研究价值：为代理补丁评估提供可复用的归因框架，揭示代码必要性与解决率的相关性，推动基准报告代码必要性指标 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">65<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-01275281-dra.html">DRA归因法量化编码代理补丁中冗余代码比例</a></h3>
+        <p class="ex-sum">DRA方法通过重放轨迹和回滚测试判定补丁单元必要性，发现代理代码必要性不低于开发者但仍有11%冗余</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-01275281-dra.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 9" data-cat="ai-for-science"
+               data-text="egqca实现固溶体高通量热力学建模 核心突破：提出egqca代码包，以有限簇统计描述固溶体，结合umlip将簇计算成本降低至多5个数量级，同时保持热力学预测精度
+解决的问题：全成分范围无序固溶体的从头算热力学建模是长期计算挑战，dft成本过高难以高通量
+研究价值：为无序材料（固溶体）的高通量热力学筛选提供快速、准确的计算框架，打通dft与umlip工作流 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-8276094e-egqca.html">EGQCA实现固溶体高通量热力学建模</a></h3>
+        <p class="ex-sum">EGQCA代码包用扩展广义准化学近似以有限簇统计描述固溶体，接口DFT与uMLIP，引入簇选择算法，簇计算成本降5个数量级，面向无序材料高通量筛选</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-8276094e-egqca.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 10" data-cat="llm"
+               data-text="攻击策略选择误导ai安全监控器评估 核心突破：量化揭示攻击策略生成方法与优化水平可使监控器fnr在0.5%至20.8%间波动，所有攻击迁移至gpt-5.4目标监控器
+解决的问题：ai安全监控器评估中攻击策略代理选择导致fnr高度敏感，单一基础攻击方法可能给出虚假安全信心，部署性能解释缺乏合法性论证
+研究价值：为ai安全监控器评估方法论提供关键警示，指出代理攻击策略选择可改变评估结论，需独立的代理合法性论证 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">65<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-aa86e25a-ai.html">攻击策略选择误导AI安全监控器评估</a></h3>
+        <p class="ex-sum">论文评估OpenAI生产监控器，发现攻击策略选择使FNR波动达20倍，所有攻击迁移至GPT-5.4，揭示监控器逃逸评估易被误导。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-aa86e25a-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 11" data-cat="ai-for-science"
+               data-text="双群su(2)超图网络学习自旋交叉势面 核心突破：几何-only架构在co-cr-ni自旋交叉pes上以56k-77k参数超越207k参数自旋条件mace基线，能量mae降至3.82 mev/atom
+解决的问题：磁性材料pes学习需同时解析耦合局部自旋流形与几何受挫，传统方法需显式自旋输入
+研究价值：将su(2)旋量对称性与合作超图/元图交互集成到几何-only原子间势中，推理时无需自旋输入即可产生保守autograd力，为磁性材料md提供新框架 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">65<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-0d336575-su-2.html">双群SU(2)超图网络学习自旋交叉势面</a></h3>
+        <p class="ex-sum">几何-only双群SU(2)超图网络在Co-Cr-Ni基准上以56k-77k参数超越207k参数MACE基线，能量MAE降至3.82 meV/atom</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-0d336575-su-2.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 12" data-cat="ai-for-science"
+               data-text="rna逆设计的推理时搜索与长上下文生成模型 核心突破：knitnet在五个二级结构基准上将精确求解率平均提升21个百分点、求解时间减少70%，并在openknot57上首次实现所有复杂假结结构的精确计算匹配；eva提供经实验验证的长上下文rna基础模型用于功能预测与多样化设计。
+解决的问题：现有rna逆设计方法依赖学习生成器，在训练分布外易遗漏精确结构匹配，或需在巨大多模态序列空间中进行高成本搜索；全局耦合的核苷酸交互使局部修复困难。
+研究价值：knitnet将推理时扩展与验证器反馈引入rna逆设计，通过在线代理预测有前景的编辑，实现跨结构体制的泛化；eva以长上下文生成式基础模型统一功能预测与序列设计，经湿实验验证，为rna设计提供互补的生成式路径。 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">72<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-0d221594-rna.html">RNA逆设计的推理时搜索与长上下文生成模型</a></h3>
+        <p class="ex-sum">KnitNet用推理时搜索提升RNA精确逆设计求解率21pp；EVA以长上下文基础模型实现RNA功能预测与多样化设计并经实验验证。</p>
+        <div class="ex-foot">
+          <span class="mono">2 篇来源</span>
+          <a class="go" href="events/evt-0d221594-rna.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 13" data-cat="ai-for-science"
+               data-text="perovagent 钙钛矿配体设计规则前瞻验证 核心突破：三个 gpt-5.6 智能体提出 35 条钙钛矿纳米晶配体结构-结合规则，19 条在新分子对上成立，7 条通过混杂因素检查，dft 复现 1 条（磷旁炔烃结合更强）
+解决的问题：ai 智能体生成的材料设计解释/规则在前瞻测试和混杂因素检查下的存活率，以及可复制到其他 agent 管线的验证方法
+研究价值：量化了 agent 假设在前瞻测试中的衰减（35→19→7），提供了可复制到其他 agent 管线的测试步骤，对 ai 科学家可信度评估有方法论价值 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-140aba47-perovagent.html">PerovAgent 钙钛矿配体设计规则前瞻验证</a></h3>
+        <p class="ex-sum">PerovAgent 用三个 GPT-5.6 智能体为 CsPbBr3 纳米晶提出 35 条配体设计规则，经前瞻测试和混杂检查后 7 条存活，DFT 复现 1 条，揭示 Agent 假设衰减规律。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-140aba47-perovagent.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 14" data-cat="ai-for-science"
+               data-text="离散伴随法训练非弹性深材料网络 核心突破：提出路径一致离散伴随法，使深材料网络可直接从非弹性应力-应变轨迹训练，避免自动微分对历史依赖问题的内存瓶颈
+解决的问题：非弹性本构行为下dmn训练需处理完整加载历史的内部变量演化，自动微分内存需求过大，无法处理实际工程问题
+研究价值：为含记忆效应的非弹性材料提供高效可训练代理模型；rank-5非弹性dmn在不同加载路径下优于rank-8弹性训练dmn，且对组分参数扰动保持优势 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">65<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-9c6d07bc-event.html">离散伴随法训练非弹性深材料网络</a></h3>
+        <p class="ex-sum">提出路径一致离散伴随法训练非弹性深材料网络，短纤维复合材料中rank-5模型优于rank-8弹性训练模型，保持比全场求解快数个量级</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-9c6d07bc-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 15" data-cat="agent"
+               data-text="agentap：vlm代理主动推理任意点跟踪 核心突破：gpt-6 astra上点定位和可见性预测超越专家视觉模型，无需对应特定微调；构建egotap-4d长真实世界第一人称视频3d点轨迹数据集
+解决的问题：点跟踪要求像素级定位同一物理表面点跨观测，即使外观变化或点消失后重现，超出vlm物体级识别能力
+研究价值：vlm代理从自身估计出发自主选择检查内容，利用证据验证点身份并细化预测；在采样重现点上预测接近人类一致性，egotap-4d加入d4rt训练提升平均3d跟踪性能 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-159a8b56-agentap-vlm.html">AgenTAP：VLM代理主动推理任意点跟踪</a></h3>
+        <p class="ex-sum">AgenTAP用VLM代理主动推理进行像素级点跟踪，GPT-6 Astra超越专家模型，构建EgoTAP-4D</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-159a8b56-agentap-vlm.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 16" data-cat="llm"
+               data-text="dart拒绝轨迹挖掘提升llm数学推理后训练 核心突破：dart在deepmath-103k上比mc采样多恢复37%问题，每条接受轨迹成本降低30%，llama-3.1-8b后训练在六项评测中五项取得最高分
+解决的问题：困难数学问题下独立mc采样难以获得足够被验证器接受的推理轨迹，导致llm后训练数据稀缺且问题覆盖不足
+研究价值：提供了从拒绝轨迹中系统性生成多样化替代推理路径的trace-mining方法，将后训练数据构建从纯采样扩展为拒绝轨迹再利用 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-8b478b70-dart-llm.html">DART拒绝轨迹挖掘提升LLM数学推理后训练</a></h3>
+        <p class="ex-sum">DART分解拒绝轨迹、按位置加权不确定性排序并生成替代候选，在Llama-3.1-8B后训练中MATH-500和AIME五项评测最高</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-8b478b70-dart-llm.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 17" data-cat="llm"
+               data-text="因果窗口注意力加速流式视频vae编解码 核心突破：因果窗口注意力替代全帧注意力，在保持预训练潜空间前提下实现视频vae 5.2-6.2倍编码加速且psnr更高
+解决的问题：视频扩散模型中vae编解码的延迟瓶颈，尤其是流式条件生成与编辑中的编码成本
+研究价值：揭示视频vae编解码的强时空局部性，提出因果窗口注意力流式架构与解耦蒸馏策略，为视频生成管线实时化提供即插即用加速方案 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-ee9d3330-vae.html">因果窗口注意力加速流式视频VAE编解码</a></h3>
+        <p class="ex-sum">LiveVAE用因果窗口注意力实现流式视频VAE 5-6倍编码加速，即插即用替代原始VAE</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-ee9d3330-vae.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 18" data-cat="llm"
+               data-text="bop-refer单目3d/2d物体定位vlm基准 核心突破：首个基于9个bop数据集的单目3d/2d物体定位基准，系统评测17个前沿vlm，揭示3d定位中度量尺度估计是主要误差来源
+解决的问题：现有vlm在单目3d物体定位任务上缺乏系统评测，3d定位性能远低于2d定位，误差来源不明确
+研究价值：为vlm 3d定位能力提供标准化评测框架，明确度量尺度估计为当前主要瓶颈，指导后续研究 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-0aca1c6e-bop-refer-3d-2d-vlm.html">BOP-Refer单目3D/2D物体定位VLM基准</a></h3>
+        <p class="ex-sum">BOP-Refer是首个单目3D/2D定位基准，基于9个BOP数据集，评测17个VLM。最佳模型2D达72.6% AP但3D仅12.4%，度量尺度估计为主要误差源。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-0aca1c6e-bop-refer-3d-2d-vlm.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 19" data-cat="agent"
+               data-text="ai代理自主构建与校准物理仿真模型 核心突破：mcp协议使通用代理实时操作离散元引擎完成三轴砂模型校准（20/21会话达标）；多代理架构结合hopgd代理模型在l-ded中实现fe热模型自主构建与校准，误差降至0.9-2.5%，校准提速5-13倍。
+解决的问题：物理仿真模型（dem、fe）的搭建、网格划分、求解与参数校准长期依赖专家手工操作，设计空间达10^4-10^6条件，校准未知热源参数需数天至数周，难以规模化。
+研究价值：两项工作分别从单代理协议接口（mcp+四原则工具设计）和多代理协同（监督+意图/仿真/校准专家+hopgd代理）两条路径验证了ai代理可端到端完成仿真工作流，为工程仿真自动化提供了可复用的架构范式。 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">65<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-cf1d0df1-ai.html">AI代理自主构建与校准物理仿真模型</a></h3>
+        <p class="ex-sum">MCP服务器连接通用代理与PFC/YADE离散元引擎实现三轴砂模型校准；DED-Agent多代理系统自主构建L-DED有限元热模型并三轮校准至0.9-2.5%误差。</p>
+        <div class="ex-foot">
+          <span class="mono">2 篇来源</span>
+          <a class="go" href="events/evt-cf1d0df1-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 20" data-cat="agent"
+               data-text="预算感知动态路由与子代理委派：llm多智能体成本优化 核心突破：meterrouter以grpo联合优化代理角色、llm与拓扑，在5个基准上以低82%成本达可比精度
+解决的问题：llm多智能体系统间通信产生大量token开销，现有路由器仅隐式处理成本，固定精度-成本偏好无法表达逐查询预算约束
+研究价值：统一inspect-then-allocate框架揭示各层路由保障不对称性，为成本感知编排提供系统基准与实证边界 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-f08fee32-llm.html">预算感知动态路由与子代理委派：LLM多智能体成本优化</a></h3>
+        <p class="ex-sum">三篇工作分别从方法（MeterRouter）、综述（2289项研究）和实证（子代理委派）角度推进LLM多智能体成本-精度权衡研究</p>
+        <div class="ex-foot">
+          <span class="mono">3 篇来源</span>
+          <a class="go" href="events/evt-f08fee32-llm.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 21" data-cat="ai-for-science"
+               data-text="deepblur盲估计空间变化psf提升荧光显微成像 核心突破：提出deepblur神经网络，从单张生物结构图像直接估计空间变化的二维psf，完全基于物理仿真训练，无需用户提供光学参数，经1290张变形镜实验图像验证
+解决的问题：光学像差降低荧光显微图像质量，测量psf通常需要专门采集或孤立发射体，限制了去卷积和超分辨率重建
+研究价值：盲psf估计改善实验像差图像去卷积和随机照明超分辨率重建，已集成至deepinv、napari插件和web演示，可融入计算显微工作流 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-e6f0ef63-deepblur-psf.html">DeepBlur盲估计空间变化PSF提升荧光显微成像</a></h3>
+        <p class="ex-sum">DeepBlur从单张图像盲估计空间变化PSF，经1290张实验图像验证与独立参考一致，改善去卷积和超分辨率重建，已集成至DeepInv工具链。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-e6f0ef63-deepblur-psf.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 22" data-cat="agent"
+               data-text="real2simlab统一评测真实到仿真迁移 核心突破：提出统一评测平台，将n×m集成问题简化为标准化评测流程，支持47个编码智能体和5个非智能体方法在6个基准上的评测，并提供训练数据与奖励标注流水线
+解决的问题：真实到仿真迁移方法评测中，各基准定义不同的输入、交付物和评分流程，导致n个方法在m个基准上需要n×m次集成，方法比较和复现成本高
+研究价值：为真实到仿真迁移研究提供标准化评测基础设施，通过运行智能体生成的程序并用原始评分器打分实现跨基准统一评测，附带数据污染过滤的训练数据流水线 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-a17ada2b-real2simlab.html">Real2SimLab统一评测真实到仿真迁移</a></h3>
+        <p class="ex-sum">Real2SimLab是真实到仿真迁移的统一评测平台，支持47个编码智能体和5个非智能体方法在6个基准上的标准化评测，并提供训练数据与奖励标注流水线，平台及近300篇论文研究图谱已开源。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-a17ada2b-real2simlab.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 23" data-cat="ai-for-science"
+               data-text="bioscore无监督评估病理基础模型细胞身份捕获 核心突破：提出bioscore无监督基准，利用空间转录组参考量化病理图像编码器对52种细胞身份的捕获能力
+解决的问题：现有病理基础模型基准仅衡量下游分类和检索性能，无法揭示模型从图像中捕获的细胞身份生物学信息
+研究价值：提供无需标签、从数据构建参考的病理编码器评估方法，可识别各编码器捕获或遗漏的具体细胞身份 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-58916c9a-bioscore.html">BioScore无监督评估病理基础模型细胞身份捕获</a></h3>
+        <p class="ex-sum">BioScore用稀疏自编码器分解补丁嵌入并聚类，以空间转录组为参考测量52种细胞身份捕获特异性，8个病理模型均优于3个自然图像模型</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-58916c9a-bioscore.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 24" data-cat="ai-for-science"
+               data-text="oridtp平台rl设计双靶点肥胖肽候选 核心突破：oridtp平台通过rl迭代自主设计双靶点（glp-1/胰高血糖素）肽，动物实验中1/10剂量达司美格鲁肽减重降糖效果
+解决的问题：多靶点治疗肽的设计需同时满足多个受体的高亲和力结合，传统方法难以在单步中完成双靶点优化
+研究价值：验证了ai从单靶点知识迁移至双靶点设计、并以rl闭环迭代生成候选的可行性，为多靶点药物发现提供可复用范式 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-28bd6f36-oridtp-rl.html">ORIDTP平台RL设计双靶点肥胖肽候选</a></h3>
+        <p class="ex-sum">腾讯AI实验室联合深技大用ORIDTP平台RL设计GLP-1/胰高血糖素双靶点肽，小鼠实验1/10剂量达司美格鲁肽效果</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-28bd6f36-oridtp-rl.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 25" data-cat="agent"
+               data-text="持久空间记忆机制提升机器人导航与定位鲁棒性 核心突破：位姿检索3dgs参考记忆、依赖感知可逆记忆更新、模型内gcr漂移校正三项机制分别解决动态定位、语义记忆信任与长距离建图漂移问题
+解决的问题：机器人在动态或长距离场景中如何构建、信任并有效检索持久空间/视觉记忆以支撑鲁棒导航与定位
+研究价值：为机器人导航提供从记忆构建（3dgs稠密参考/流式重建）、信任管理（可逆更新/漂移校正）到检索利用（位姿检索/语言查询）的完整技术路径，均有真实机器人或大规模基准验证 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">65<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-5beede3d-event.html">持久空间记忆机制提升机器人导航与定位鲁棒性</a></h3>
+        <p class="ex-sum">三项工作分别从位姿检索、可逆记忆更新和模型内漂移校正角度推进机器人持久空间记忆，均有真实验证</p>
+        <div class="ex-foot">
+          <span class="mono">3 篇来源</span>
+          <a class="go" href="events/evt-5beede3d-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 26" data-cat="agent"
+               data-text="交互模板与数字孪生驱动的灵巧操作策略合成 核心突破：无需物体特定人类演示，分别从稀疏交互模板重定向（dexlink）和细粒度hoi生成+物理数字孪生练习（finedex）两条路径合成可部署的灵巧操作策略，finedex在真实灵巧人形机器人上验证成功
+解决的问题：现有仿真灵巧操作策略依赖难以扩展的人类演示或通用奖励函数，缺乏对细粒度手-物交互（手指级控制、接触模式、任务时序）的可控合成能力
+研究价值：提供两种互补的灵巧操作策略合成范式：dexlink以模块化交互模板+残差rl实现跨物体/类别迁移，finedex以生成式hoi先验+数字孪生中智能体练习实现手指级意图表达与执行，均验证了仿真到实物的可行性 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-a77fa0cd-event.html">交互模板与数字孪生驱动的灵巧操作策略合成</a></h3>
+        <p class="ex-sum">两项工作分别从稀疏交互模板重定向和细粒度人-物交互生成出发，合成可在真实灵巧机器人上部署的操作策略</p>
+        <div class="ex-foot">
+          <span class="mono">2 篇来源</span>
+          <a class="go" href="events/evt-a77fa0cd-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 27" data-cat="ai-for-science"
+               data-text="ppo策略优化实现ode求解器自适应步长控制 核心突破：将ode步长选择建模为mdp并用ppo训练连续动作策略，在分布内外均实现最多60%求解步数减少和58%墙钟时间节省
+解决的问题：传统pid控制器在刚性过渡区域产生昂贵的数值求解，需要更智能的步长选择策略以平衡精度与效率
+研究价值：为ode求解器提供了基于强化学习的步长控制新范式，展示了策略学习在科学计算数值方法中的实用加速价值 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-6fba469c-ppo-ode.html">PPO策略优化实现ODE求解器自适应步长控制</a></h3>
+        <p class="ex-sum">PPO策略优化控制ODE自适应步长，在Van der Pol等系统上减少60%求解步数和58%计算时间</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-6fba469c-ppo-ode.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 28" data-cat="llm"
+               data-text="视觉识别典型性偏差诊断与锚定非典型采样 核心突破：提出npmi量化典型性偏差的诊断框架与strange-bench基准，锚定非典型采样（aas）在合成数据上将典型性差距降低最多23.0个百分点
+解决的问题：现代视觉模型过度依赖物体共现上下文而非自身视觉特征进行识别，且跨模型族缺乏系统性诊断
+研究价值：为视觉识别中的共现捷径提供可量化诊断方法和数据层面缓解策略，覆盖专用检测器到多模态大模型五个模型族 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-66af38a4-event.html">视觉识别典型性偏差诊断与锚定非典型采样</a></h3>
+        <p class="ex-sum">提出NPMI诊断典型性偏差，构建17层STRANGE-Bench，AAS采样在合成数据上降低差距23个百分点</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-66af38a4-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 29" data-cat="ai-for-science"
+               data-text="增强过渡路径采样揭示共折叠模型学习机制 核心突破：提出增强过渡路径采样(enhanced tps)，通过mcmc在去噪轨迹上采样学习分布，应用于boltz-2揭示物理构象变化偏向训练数据附近的晶体样状态，表明模型同时包含学习物理与记忆效应
+解决的问题：共折叠模型学习的构象系综是否反映物理上有意义的统计系综尚不清楚，缺乏评估模型学习内容的系统方法
+研究价值：将tps与增强采样技术耦合，为共折叠模型提供联合评估结构恢复、训练数据接近度和构象系综的新框架，可指导模型改进 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-0cdbbd63-event.html">增强过渡路径采样揭示共折叠模型学习机制</a></h3>
+        <p class="ex-sum">提出增强TPS方法，用MCMC在去噪轨迹上采样学习分布，在Boltz-2上揭示模型同时包含学习物理和记忆效应，为共折叠模型评估提供新框架。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-0cdbbd63-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 30" data-cat="设计仿真"
+               data-text="3d高斯代理与因果扩散着色实现实时头部重光照 核心突破：将前向渲染建模为条件视频扩散过程，结合3d内在高斯代理与因果自回归着色器，从单张肖像实现实时可重光照头部虚拟形象
+解决的问题：单肖像驱动的实时头部虚拟形象动画与复杂面部光照传输渲染
+研究价值：提出3d内在高斯代理与因果视频扩散着色器的分解架构，通过异构蒸馏将多步双向重光照压缩为两步因果推理，为实时神经渲染提供新组合范式 设计仿真">
+        <div class="ex-top">
+          <span class="dot" style="background: #f59e0b"></span>
+          <span class="ex-cat">设计仿真</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-bf7be10d-3d.html">3D高斯代理与因果扩散着色实现实时头部重光照</a></h3>
+        <p class="ex-sum">LuxAvatar用3D高斯代理+因果扩散着色器实现单肖像实时头部重光照，异构蒸馏达实时流式</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-bf7be10d-3d.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 31" data-cat="设计仿真"
+               data-text="anycam锚点物体相机控制视频生成 核心突破：用场景中锚点物体的3d重建和渲染作为相机信号，解决单目视频尺度模糊问题，支持大视角变化下的相机控制视频生成
+解决的问题：现有相机控制视频生成依赖相机参数（单目尺度模糊）或显式几何（大视角变化下失效），难以实现物体周围自然视角变化
+研究价值：提出尺度感知、视角完整的锚点物体相机表示，结合视频扩散模型实现鲁棒相机控制，可蒸馏为流式少步生成器 设计仿真">
+        <div class="ex-top">
+          <span class="dot" style="background: #f59e0b"></span>
+          <span class="ex-cat">设计仿真</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-6855ad30-anycam.html">AnyCam锚点物体相机控制视频生成</a></h3>
+        <p class="ex-sum">AnyCam用锚点物体3D重建和渲染作为相机信号，H-Concat布局对齐源/目标帧，视频扩散模型迁移内容到新视角。可蒸馏为AnyCam-AR流式少步生成器，支持实时相机控制。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-6855ad30-anycam.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 32" data-cat="llm"
+               data-text="i2vt：无新视频数据迁移图像编辑至视频编辑 核心突破：提出i2vt方法，视频编辑器以单帧视频形式扮演图像编辑器，实现无新视频数据的后训练
+解决的问题：视频编辑模型落后于图像编辑模型，部分原因是难以收集配对的源视频和编辑视频数据
+研究价值：无需架构变更和新视频数据，仅用单张图像即可提升和扩展视频编辑能力至新任务 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-427da15e-i2vt.html">I2VT：无新视频数据迁移图像编辑至视频编辑</a></h3>
+        <p class="ex-sum">I2VT让视频编辑器以单帧视频形式编辑图像，由图像编辑器在每步去噪中引导预测，测试时保持时间一致性；引入OpenVE++基准，在三个视频编辑器上达到SOTA</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-427da15e-i2vt.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 33" data-cat="设计仿真"
+               data-text="可微分voronoi剖分框架voroplex 核心突破：通过顶点标签实现voronoi剖分的可微分性，支持pytorch对单元面积、体积和界面面积关于生成器位置的梯度计算
+解决的问题：voronoi剖分缺乏可微分性，无法直接用于基于梯度的几何优化设计；现有工具不支持多线程并行计算大规模剖分
+研究价值：为计算物理和工程设计提供可微分voronoi工具，支持变密度质心voronoi、sdf网格化和泡沫取向设计等应用，百万点2d加速46倍 设计仿真">
+        <div class="ex-top">
+          <span class="dot" style="background: #f59e0b"></span>
+          <span class="ex-cat">设计仿真</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-11b16fe4-voronoi-voroplex.html">可微分Voronoi剖分框架VoroPlex</a></h3>
+        <p class="ex-sum">开源Python框架VoroPlex实现多线程可微分Voronoi剖分，支持PyTorch梯度优化，百万点2D加速46倍，应用于泡沫设计等</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-11b16fe4-voronoi-voroplex.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 34" data-cat="llm"
+               data-text="反向传播的dirac括号哈密顿动力学描述 核心突破：将梯度流、重球法、nesterov加速梯度统一为哈密顿系统，证明反向传播即dirac约束演化，层约束的lagrange乘子即反向传播误差，约束矩阵逆包含前向与反向自动微分模式
+解决的问题：缺乏从约束哈密顿动力学角度统一描述梯度训练各优化器与反向传播的数学框架
+研究价值：为理解反向传播提供dirac括号/约束代数的新数学视角，揭示自动微分前向与反向模式同约束矩阵逆的对应关系，并验证了无显式反向传播的dirac流训练可行性 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-df4af18c-dirac.html">反向传播的Dirac括号哈密顿动力学描述</a></h3>
+        <p class="ex-sum">用Bateman-Galley加倍将梯度训练写为哈密顿系统，证明反向传播即Dirac约束演化，误差为Lagrange乘子，机器精度验证并实现无反向传播训练</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-df4af18c-dirac.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 35" data-cat="agent"
+               data-text="ai代理科学计算自动形式化跨层失败模式分类 核心突破：首次系统刻画ai代理在科学计算自动形式化中的跨层失败模式分类法及各层恢复数学健全性的专家反馈策略
+解决的问题：ai代理在纯数学形式化中表现良好，但科学计算中源描述为计算过程而非声明定理，形式化挑战不同
+研究价值：为doe等机构使用ai代理进行可信科学计算提供跨层失败模式分类法、专家反馈分析和实践工作流指南 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-3cffa2a8-ai.html">AI代理科学计算自动形式化跨层失败模式分类</a></h3>
+        <p class="ex-sum">通过SC软件栈层次抽象层案例研究，评估AI代理完成数值证明的能力与失败模式，推导重复证明模式工作流和保持数学健全性的实践指南</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-3cffa2a8-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 36" data-cat="ai-for-science"
+               data-text="视觉观测驱动的材料刚度与pbr参数估计 核心突破：physreader发现2d光流tracklets在sim-to-real迁移中优于3d tracklets，remedi通过金属/介电假设重参数化提升单图pbr估计精度
+解决的问题：真实视觉数据缺乏材料标签，如何仅用仿真训练或单图输入准确估计材料力学/光学属性，并解决sim-to-real域差距
+研究价值：为可变形物体力学参数在线估计（12秒/视频）和pbr重光照提供可复现基准与迁移性分析，揭示仿真最优输入与真实迁移最优输入不一致的规律 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-fdfdd3d0-pbr.html">视觉观测驱动的材料刚度与PBR参数估计</a></h3>
+        <p class="ex-sum">PhysReader从跌落视频估计刚度与屈服应力，ReMeDi从单图估计PBR参数，共同探索视觉到材料属性的学习映射</p>
+        <div class="ex-foot">
+          <span class="mono">2 篇来源</span>
+          <a class="go" href="events/evt-fdfdd3d0-pbr.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 37" data-cat="agent"
+               data-text="repace：推理演示加速生成更快vla策略 核心突破：libero和robocasa-kitchen上整体任务执行效率超越基线，franka research 3三任务上成功率匹配或超越加速基线且完成更快
+解决的问题：vla策略继承人类演示的慢节奏，现有离线加速方法对同一运动段内不同精度需求分配固定加速因子，精确对齐时加速过高
+研究价值：预训练语言模型利用视觉上下文和原始运动解释候选重定时效果，为完整集数选择加速配置；对同一记录运动测量各候选加速因子如何缩短序列并比较训练用观测-动作对 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-9687e642-repace-vla.html">RePace：推理演示加速生成更快VLA策略</a></h3>
+        <p class="ex-sum">RePace用LLM推理选择演示加速配置，LIBERO和RoboCasa-Kitchen上执行效率超越基线</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-9687e642-repace-vla.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 38" data-cat="ai-for-science"
+               data-text="ddi基准揭示分子表征排名随测试集新颖性变化 核心突破：构建描述推导ddi基准，定义四种化学重叠控制留出方案，揭示分子表征排名随测试集新颖性系统性变化
+解决的问题：ddi预测需将两个分子表征组合为关系结果，现有基准缺乏对训练-测试化学重叠程度的系统控制与评估
+研究价值：为分子表征学习在ddi预测任务中的评估提供标准化框架，揭示表征选择依赖评估协议与测试集新颖性 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-a14e979a-ddi.html">DDI基准揭示分子表征排名随测试集新颖性变化</a></h3>
+        <p class="ex-sum">基于DrugBank描述推导六类DDI标签，定义四种化学重叠控制留出方案，比较指纹、序列和图特征，发现表征排名随测试集新颖性变化</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-a14e979a-ddi.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 39" data-cat="agent"
+               data-text="多智能体drl策略跨团队规模复制与热启动 核心突破：四代理团队训练的策略零样本部署至三至八代理团队性能无显著退化，热启动重训练比从头训练减少最多90%训练集数且性能更优
+解决的问题：策略跟随分布式注意力演员架构中指令组合随团队和指令规模指数增长，导致训练成本过高和可迁移性差
+研究价值：提出团队规模无关观测架构和策略复制方法，在物体收集游戏中验证零样本集体行为重建，六至八代理部署确认有效空间区域分配 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-c13926ad-drl.html">多智能体DRL策略跨团队规模复制与热启动</a></h3>
+        <p class="ex-sum">团队规模无关观测架构配合策略复制，四代理策略零样本部署至三至八代理，热启动减少90%训练</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-c13926ad-drl.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 40" data-cat="agent"
+               data-text="生产环境ai智能体在线实验与轨迹评估 核心突破：将a/b在线实验与智能体轨迹级可观测性结合，构建生产-离线评估反馈闭环
+解决的问题：受控测试中表现更好的智能体改动在真实用户请求下行为可能显著不同，离线评估的代表性受限于数据集和评分标准
+研究价值：langchain agent lake提供大规模轨迹收集与高信号提取，datadog online experiments将评估得分与延迟、token消耗、成本、错误数等运营指标结合，两者共同建立线上意外故障转化为离线回归用例的闭环机制 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-88379ca7-ai.html">生产环境AI智能体在线实验与轨迹评估</a></h3>
+        <p class="ex-sum">LangChain Agent Lake与Datadog Online Experiments分别提供智能体轨迹收集与生产流量A/B实验能力，构建线上-离线评估闭环。</p>
+        <div class="ex-foot">
+          <span class="mono">2 篇来源</span>
+          <a class="go" href="events/evt-88379ca7-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 41" data-cat="llm"
+               data-text="terramind潜空间表征用于sar船舶检测 核心突破：地理空间基础模型terramind压缩潜空间表征实现sar船舶检测roc-auc 0.95与100m船舶定位中位误差约300m
+解决的问题：原始sar图像的数据重力瓶颈制约运营级eo处理，需压缩表征降低传输与计算开销
+研究价值：验证geofm潜空间表征在细粒度海事态势感知中的潜力与局限，发布约2000幅sentinel-1/ais配对数据集并适配neuco-bench llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-4296372e-terramind-sar.html">TerraMind潜空间表征用于SAR船舶检测</a></h3>
+        <p class="ex-sum">TerraMind潜空间表征实现SAR船舶检测(ROC-AUC 0.95)与定位，发布2000幅Sentinel-1/AIS配对数据集</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-4296372e-terramind-sar.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 42" data-cat="agent"
+               data-text="azure cli 为 ai 智能体提供确定性工作流验证 核心突破：将 azure logic apps 本地 cli 设计为 ai 编码智能体的确定性工具接口，支持智能体自主完成工作流创建、验证、运行与测试的完整闭环，doctor 命令严格只读、test 流程拆分为三步、机密信息经标准输入传递。
+解决的问题：ai 编码智能体在开发 logic apps 工作流时缺乏确定性的本地验证与测试手段，只能依赖假设或人工操作，无法自主闭环迭代。
+研究价值：为 agent 工具调度与执行反馈循环提供了具体工程实现参考，展示了如何将 cli 工具设计为 agent 可自主调用的确定性接口，属于 agent harness 基础设施方向。 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-bf67326e-azure-cli-ai.html">Azure CLI 为 AI 智能体提供确定性工作流验证</a></h3>
+        <p class="ex-sum">Azure Logic Apps CLI 扩展为 AI 编码智能体提供确定性工作流创建、验证与测试能力，支持本地闭环迭代。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-bf67326e-azure-cli-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 43" data-cat="ai-for-science"
+               data-text="多模态蛋白生成：自条件推理记忆与功能条件扩散模型 核心突破：predmem以免训练自条件递归将esm3无条件共生成成功率提升48.7个百分点；prodit实现功能条件多态蛋白扩散生成
+解决的问题：多模态蛋白语言模型迭代解码中无记忆掩码重置导致收敛慢与重复坍缩；现有生成方法缺乏功能条件与多结构态支持
+研究价值：predmem提供可即插即用的推理时稳定化机制，prodit开辟功能条件多态蛋白生成新范式，二者互补推进多模态蛋白设计 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">70<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-30ecff39-event.html">多模态蛋白生成：自条件推理记忆与功能条件扩散模型</a></h3>
+        <p class="ex-sum">PredMem免训练自条件递归提升蛋白共生成成功率，ProDiT多模态扩散实现功能条件多态蛋白设计</p>
+        <div class="ex-foot">
+          <span class="mono">3 篇来源</span>
+          <a class="go" href="events/evt-30ecff39-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 44" data-cat="设计仿真"
+               data-text="贝叶斯代理模型校准电机电磁参数 核心突破：提出基于多输出代理模型的贝叶斯校准框架，用hamiltonian mcmc估计eesm定子有效材料参数，替代昂贵的3d全波fe仿真
+解决的问题：宽禁带半导体器件加速开关导致ev电磁干扰加剧，fe仿真计算昂贵且材料参数知识不足，难以在系统级早期评估emc
+研究价值：验证代理模型+贝叶斯校准可替代fe仿真估计频率相关dm阻抗，发现准确校准需偏离datasheet的emp，揭示现有材料模型未完全捕获底层物理 设计仿真">
+        <div class="ex-top">
+          <span class="dot" style="background: #f59e0b"></span>
+          <span class="ex-cat">设计仿真</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-bc54eee9-event.html">贝叶斯代理模型校准电机电磁参数</a></h3>
+        <p class="ex-sum">用多输出代理模型替代3D全波FE仿真，结合Hamiltonian MCMC贝叶斯校准EESM定子有效材料参数，匹配30MHz以下DM阻抗测量</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-bc54eee9-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 45" data-cat="llm"
+               data-text="语言-视觉-音频协同的上下文感知唇读方法 核心突破：提出rml多模态协同框架，通过唇读器、语言模型和视听生成模型的证据加权融合，实现部分可观测条件下的鲁棒语音重建
+解决的问题：真实场景中音频缺失、噪声干扰或视觉证据不足时，单一模态无法可靠恢复语音内容
+研究价值：展示了视觉、声学与语言信号协同在鲁棒语音恢复中的价值，多重建证据选择机制无需人工阈值即可自适应处理多种退化条件 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-a382f9b9-event.html">语言-视觉-音频协同的上下文感知唇读方法</a></h3>
+        <p class="ex-sum">RML方法结合唇读器、语言模型和视听生成模型，通过多重建结果证据加权选择，实现音频缺失或强干扰条件下的鲁棒语音恢复</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-a382f9b9-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 46" data-cat="agent"
+               data-text="agent记忆：可编排管线、代码检索基准与多模态知识库 核心突破：octop memory提出五阶段可编排记忆架构（被动/主动双路写入、提炼、审批、召回、持久化）；jiohotstar在swe-bench与codescalebench上实证六种代码检索方案的任务依赖性；hindsight以多模态搜索扩展agent记忆，支持agent准确率从75%提升至85%。
+解决的问题：agent需要在正确时机想起、核对并更新过往经验与上下文，但固定记忆策略会漏掉关键约定或检索过多无关背景，且不同任务类型对检索方式的需求不同。
+研究价值：为agent记忆基础设施提供架构设计参考（octop五阶段解耦）、实证选型依据（jiohotstar六方案对比）和多模态扩展路径（hindsight知识库），覆盖从写入策略、提炼审批到检索效果的全链路，属于agent harness/研究基础设施优先方向。 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">65<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-a241a00c-agent.html">Agent记忆：可编排管线、代码检索基准与多模态知识库</a></h3>
+        <p class="ex-sum">三种Agent记忆/检索方案：Octop五阶段可编排架构、JioHotstar六方案代码检索基准、Hindsight多模态知识库扩展，共同推进Agent上下文持久化与召回。</p>
+        <div class="ex-foot">
+          <span class="mono">3 篇来源</span>
+          <a class="go" href="events/evt-a241a00c-agent.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 47" data-cat="agent"
+               data-text="oneocean：数据驱动海洋机器人仿真套件与多智能体基准 核心突破：oneocean融合海底地形与数据驱动洋流潮汐，构建2-10载具多智能体海洋机器人仿真基准
+解决的问题：现有海洋机器人仿真平台在视觉真实感、高吞吐实验与基于真实数据的海洋条件真实性之间难以兼顾
+研究价值：提供统一时空海洋环境产品与标准化指标，系统评估启发式、bc与llm规划器在数据驱动扰动下的规划控制权衡 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-a9bcbbfe-oneocean.html">OneOcean：数据驱动海洋机器人仿真套件与多智能体基准</a></h3>
+        <p class="ex-sum">数据驱动海洋机器人仿真套件，涵盖导航至多智能体污染清理任务阶梯，系统比较三类规划器在真实海洋扰动下的表现</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-a9bcbbfe-oneocean.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 48" data-cat="ai-for-science"
+               data-text="量子混合pinn壁钟成本远超经典pinn 核心突破：系统量化四种量子混合pinn配置在pde求解各阶段的壁钟成本，证明前向传播慢14-56倍、参数梯度慢10-97倍，运行时间随量子比特数近似指数增长
+解决的问题：量子混合pinn常因可训练参数少而被认为高效，但参数数量不能反映实际壁钟计算成本，缺乏系统性的多阶段性能基准
+研究价值：推翻了量子混合pinn参数少即高效的假设，为量子-经典混合架构在科学计算中的实际部署提供了关键性能警示 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-911f627e-pinn-pinn.html">量子混合PINN壁钟成本远超经典PINN</a></h3>
+        <p class="ex-sum">CPU模拟量子电路下，四种量子混合PINN在所有PDE求解阶段均比经典PINN慢至少10倍，参数减少38-44%但运行时间反增</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-911f627e-pinn-pinn.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 49" data-cat="数字孪生"
+               data-text="ai数字孪生结合强化学习实现工业过程自适应控制 核心突破：将图神经网络、时间注意力与ppo强化学习嵌入数字孪生框架，实现从被动pid响应到主动预测控制的范式转换；unilever部署验证95%流程限制预测率与20%减废效果。
+解决的问题：传统工业过程控制依赖pid等被动算法，面对ai机架可变负载、车铣复合加工动态耦合、生产线流程限制等强时变问题，存在响应延迟、过度配置与精度不足。
+研究价值：为数据中心冷却、精密制造、消费品生产三类典型工业场景提供了ai数字孪生自适应控制的技术路径与部署验证，涵盖系统级智能控制、gnn+ppo算法框架及多工厂规模化落地。 数字孪生">
+        <div class="ex-top">
+          <span class="dot" style="background: #ef4444"></span>
+          <span class="ex-cat">数字孪生</span>
+          <span class="ex-imp">65<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-94247230-ai.html">AI数字孪生结合强化学习实现工业过程自适应控制</a></h3>
+        <p class="ex-sum">三篇工作分别从数据中心冷却、车铣复合加工、消费品生产线切入，验证AI数字孪生融合ML/RL实现工业过程自适应预测与控制的可行性与量化收益。</p>
+        <div class="ex-foot">
+          <span class="mono">3 篇来源</span>
+          <a class="go" href="events/evt-94247230-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 50" data-cat="llm"
+               data-text="选择性图像类比：lora门控抑制实现编辑选择 核心突破：提出sia新设定，token-gated lora与概念抑制向量实现推理时选择性编辑控制
+解决的问题：现有图像类比方法假设演示对中所有变化应完全转移至查询图像，无法支持用户仅选择部分编辑子集
+研究价值：无需为每种编辑组合创建新演示对，即可在推理时实现选择性编辑控制，降低多编辑场景数据需求 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-694c383b-lora.html">选择性图像类比：LoRA门控抑制实现编辑选择</a></h3>
+        <p class="ex-sum">SIA通过token-gated LoRA限制抑制编辑token的适配器更新，配合概念抑制向量削弱文本嵌入中的选定token，实现推理时选择性编辑，经定量定性评估和用户研究验证</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-694c383b-lora.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 51" data-cat="设计仿真"
+               data-text="动态4d高斯重建：逐帧网格、任意相机渲染与em刚体分解 核心突破：memo实现动态场景逐帧网格提取并建立新基准blender-moments；anycam4d通过协方差平方根条件化实现任意相机模型下原生4d高斯训练；dynmf2以em算法从点轨迹直接分解se(3)刚体运动，无需掩码完成单目4d重建与运动分割。
+解决的问题：现有动态高斯泼溅方法依赖tsdf/poisson固定网格限制几何细节，假设针孔相机导致广角/鱼眼信息丢失，单目4d重建需预定义掩码且无法处理大快速运动。
+研究价值：三项工作分别从逐高斯时间核运动建模、协方差平方根条件化射线渲染和em刚体se(3)分解角度推进4d重建；memo新基准提供逐帧网格真值，anycam4d解决实际相机模型适配，dynmf2消除掩码依赖，foundsurface和toysrus分别补充静态表面重建与单目手持扫描场景。 设计仿真">
+        <div class="ex-top">
+          <span class="dot" style="background: #f59e0b"></span>
+          <span class="ex-cat">设计仿真</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-2a0946c5-4d-em.html">动态4D高斯重建：逐帧网格、任意相机渲染与EM刚体分解</a></h3>
+        <p class="ex-sum">三项4D高斯重建工作分别从逐帧网格提取、任意相机射线渲染和EM刚体运动分解推进动态场景几何重建，在各自基准上超越SOTA。</p>
+        <div class="ex-foot">
+          <span class="mono">5 篇来源</span>
+          <a class="go" href="events/evt-2a0946c5-4d-em.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 52" data-cat="ai-for-science"
+               data-text="自编码器通信迁移学习消除信道失配误差底 核心突破：提出ae通信低延迟迁移学习程序，将层选择形式化为预算约束优化问题，部分更新消除信道失配误差底
+解决的问题：ae通信模型仅在awgn信道训练时在瑞利衰落和实际前端损伤下严重退化，完全重训练时间和能耗代价高
+研究价值：为资源受限场景下ae通信信道适应提供预算约束层选择方法，显著减少训练时间、mac运算和能耗 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-b078c4a4-event.html">自编码器通信迁移学习消除信道失配误差底</a></h3>
+        <p class="ex-sum">从AWGN预训练AE通信系统出发，仅微调部分发射机和接收机层，冻结其余，部分更新消除失配误差底并接近完全重训练BER</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-b078c4a4-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 53" data-cat="ai-for-science"
+               data-text="快速扩散极限下dna结合蛋白动力学粗粒化模型 核心突破：开发粗粒化随机模型，推导有效markov模型和平均场近似，定量拟合rpa结合ssdna动力学
+解决的问题：缺乏能准确描述沿dna结合和扩散的结构化蛋白随机动力学的闭式可处理数学模型
+研究价值：模型适用于核小体、ssdna结合蛋白和其他多段复合物，提供准确预测和新实验数据评估策略 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-7e067e92-dna.html">快速扩散极限下DNA结合蛋白动力学粗粒化模型</a></h3>
+        <p class="ex-sum">开发快速扩散极限下非特异性DNA-蛋白结合粗粒化随机模型，纳入足迹大小和构象切换，定量拟合RPA结合ssDNA动力学，揭示多段架构平衡高亲和力与快速重塑</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-7e067e92-dna.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 54" data-cat="llm"
+               data-text="图像生成降低视觉推理准确率：13组vlm实证研究 核心突破：实证发现图像生成平均降低视觉问答准确率3.7个百分点，10个任务中9个下降
+解决的问题：多模态模型是否通过生成辅助图像来改善视觉问答，生成图像是否提升推理准确率
+研究价值：提供图像生成对视觉推理影响的系统性实证证据，揭示生成辅助在多数任务上的局限性 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-f63cad5c-13-vlm.html">图像生成降低视觉推理准确率：13组VLM实证研究</a></h3>
+        <p class="ex-sum">跨13组VLM和生成器对，生成辅助图像平均降低准确率3.7个百分点；BAGEL和Janus-Pro-7B在8个任务上下降；VSTAR上降低10.47分；重复编辑结果因任务而异</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-f63cad5c-13-vlm.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 55" data-cat="llm"
+               data-text="netflix gpu可靠性平台实现99.95%节点可用性 核心突破：分层健康检查（dcgm+efa）+故障即失败设计+渐进式故障响应+慢节点检测，实现gpu节点可用性99.95%、job成功率从98%提升至99.5%以上
+解决的问题：大规模gpu训练中单节点故障、网络降级或慢节点导致整个分布式同步job停滞或显著减速
+研究价值：提供了超大规模gpu训练集群可靠性工程完整闭环：调度前硬件验证、执行期间dcgm/efa监控、渐进式修复（阻止→排空→重置→重启→换机）、检查点恢复和慢rank识别 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-88e521f4-netflix-gpu-99-95.html">Netflix GPU可靠性平台实现99.95%节点可用性</a></h3>
+        <p class="ex-sum">Netflix基于Kubernetes构建GPU可靠性平台，通过DCGM分层健康检查、渐进式故障修复和检查点恢复，实现节点可用性99.95%、Job成功率99.5%。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-88e521f4-netflix-gpu-99-95.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 56" data-cat="agent"
+               data-text="生产级sre agent的权限、上下文与会话审计实践 核心突破：按发起人签发临时凭据经专用通道交付、提示词前缀缓存稳定性维护、llm-as-a-judge多信号会话审计
+解决的问题：ai sre agent进入真实运维后，难点不在模型能否回答问题，而在多人群聊中身份传递、生产权限管理、长会话上下文稳定性及&#39;没报错但没帮上忙&#39;的失败检测
+研究价值：快猫星云基于ai sre平台生产实践，提供三个可借鉴的工程模式：多人群聊中身份随任务走+按范围加载资料+临时凭据鉴权；长会话压缩时保持提示词前缀稳定以维持缓存命中；结合工程信号、用户中断与llm-as-a-judge审计会话并分流验证 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-da1ca43f-sre-agent.html">生产级SRE Agent的权限、上下文与会话审计实践</a></h3>
+        <p class="ex-sum">快猫星云分享生产级SRE Agent实践，涵盖多人群聊身份传递、临时凭据鉴权、提示词前缀缓存稳定性及LLM-as-a-Judge会话审计。</p>
+        <div class="ex-foot">
+          <span class="mono">3 篇来源</span>
+          <a class="go" href="events/evt-da1ca43f-sre-agent.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 57" data-cat="llm"
+               data-text="tpu sync开源库将kv缓存传输延迟降低90% 核心突破：原生c++库实现tpu hbm/dram/存储/网络间kv缓存与权重传输，qwen3 235b kv传输中位延迟从数秒降至230ms，ttft最高降低90%
+解决的问题：解耦式llm服务（prefill/decode分离）和rl循环中，kv缓存和模型权重跨节点传输导致加速器因等待数据而闲置
+研究价值：提供tpu生态中kv缓存分层存储和rl权重同步的开源基础设施，与pjrt和tpu tile布局深度绑定，同时覆盖kv传输和权重同步，填补gpu生态nvidia dynamo/nixl在tpu上的对应能力 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-0c59bd0e-tpu-sync-kv-90.html">TPU Sync开源库将KV缓存传输延迟降低90%</a></h3>
+        <p class="ex-sum">Google开源TPU Sync C++库，实现TPU间KV缓存与权重高效传输，Qwen3 235B KV传输延迟从数秒降至230ms，TTFT最高降低90%，支持vLLM和SGLang集成。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-0c59bd0e-tpu-sync-kv-90.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 58" data-cat="数字孪生"
+               data-text="数字孪生联邦学习实现6g网络预测性维护 核心突破：提出基于幅度剪枝紧凑注意力transformer与红冠鹤优化的联邦边缘学习框架，在6g小基站数字孪生中实现94.5%故障预测准确率与低于0.48的隐私风险指标
+解决的问题：6g小基站网络中传统预测性维护面临遥测开销、隐私风险与延迟限制，需要隐私保护的分布式智能维护方案；数字孪生领域缺乏针对特定通信场景的联邦学习落地方法
+研究价值：将联邦边缘学习与数字孪生结合应用于6g网络维护，为隐私约束下的边缘智能预测性维护提供了可量化的技术路径与性能基准 数字孪生">
+        <div class="ex-top">
+          <span class="dot" style="background: #ef4444"></span>
+          <span class="ex-cat">数字孪生</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-1c31608c-6g.html">数字孪生联邦学习实现6G网络预测性维护</a></h3>
+        <p class="ex-sum">综述梳理数字孪生技术体系与预测性维护价值，具体研究提出MPCAT+RCO联邦学习框架用于6G网络维护，模拟环境达94.5%准确率</p>
+        <div class="ex-foot">
+          <span class="mono">2 篇来源</span>
+          <a class="go" href="events/evt-1c31608c-6g.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 59" data-cat="agent"
+               data-text="谷歌sre著作第二版纳入ai工作负载可靠性 核心突破：sre体系正式扩展至ai工作负载：gpu/tpu集群可靠性、非确定性模型输出管理、ai辅助事件分诊与瓶颈预测
+解决的问题：生产环境从单体应用转向微服务、多云、无服务器和ai工作负载后，系统边界更复杂、依赖更盘根错节、故障模式更具破坏性，sre实践需要全面更新
+研究价值：将slo更新为以用户为中心的多层slo和动态燃烧率告警，可观测性从静态仪表盘转向opentelemetry和分布式追踪，自动化从自定义脚本转向声明式iac和自愈系统；ai工作负载方面涵盖gpu/tpu集群可靠性、网络拓扑、非确定性输出和延迟行为；ai作为sre工具用于事件分诊、复盘文档、遥测查询和瓶颈预测 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-80b54554-sre-ai.html">谷歌SRE著作第二版纳入AI工作负载可靠性</a></h3>
+        <p class="ex-sum">谷歌SRE著作第二版将AI工作负载可靠性纳入SRE体系，涵盖GPU/TPU集群运维、非确定性输出管理及AI辅助事件分诊与瓶颈预测。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-80b54554-sre-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 60" data-cat="agent"
+               data-text="maestro 智能体图生成与遗传进化平台 核心突破：用户以文本描述任务，系统生成 25 种步骤类型的可执行链图，沙箱执行后用遗传算法自动进化变体，81.2% 链图首次通过结构验证（llm 直写仅 52.5%）
+解决的问题：智能体开发中模型调用、工具和中间数据的链式编排如何自动化生成、验证和持续改进
+研究价值：提供从文本描述到可执行智能体图的自动化生成与进化管线，idea lake 存储成功/失败方案供复用，已集成 sber starm 算法求解器 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-119e3c19-maestro.html">MAESTRO 智能体图生成与遗传进化平台</a></h3>
+        <p class="ex-sum">AIRI 发布 MAESTRO 开放智能体生态系统，用户以文本描述任务，系统生成 25 种步骤类型的可执行链图，沙箱执行后用遗传算法自动进化变体，81.2% 链图首次通过结构验证。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-119e3c19-maestro.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 61" data-cat="设计仿真"
+               data-text="潜在扩散模型生成满足载荷约束的近最优结构拓扑 核心突破：oat3d将潜在扩散模型与simp拓扑优化数据结合，实现无3d形状和分辨率限制的结构组件生成式设计，并支持设计编辑
+解决的问题：传统拓扑优化依赖迭代求解，难以直接生成多样化、可编辑且跨分辨率一致的结构设计；生成式方法需同时满足力学约束与几何有效性
+研究价值：为结构工程提供了从优化数据到生成式设计的桥梁，使工程师可在保持载荷约束的前提下快速探索设计空间并交互式编辑拓扑 设计仿真">
+        <div class="ex-top">
+          <span class="dot" style="background: #f59e0b"></span>
+          <span class="ex-cat">设计仿真</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-9684eaa3-event.html">潜在扩散模型生成满足载荷约束的近最优结构拓扑</a></h3>
+        <p class="ex-sum">爱荷华州立大学OAT3D基于SIMP数据训练潜在扩散模型，生成满足载荷条件的近最优结构拓扑，验证了性能、多样性与跨分辨率可扩展性。</p>
+        <div class="ex-foot">
+          <span class="mono">2 篇来源</span>
+          <a class="go" href="events/evt-9684eaa3-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 62" data-cat="agent"
+               data-text="预计算批量llm推理将生鲜复购延迟从16秒降至2秒 核心突破：将周期性购买分析从实时agent循环移至离线批量llm推理，结合确定性验证和实时目录解析，复购延迟从16秒降至2秒，下单率提升34%
+解决的问题：实时复购请求中重复进行历史购买推理导致高延迟，影响用户转化和购物列表查看量
+研究价值：展示了agent系统中将推理工作从在线循环移至离线预计算的设计模式，以及共享agent平台（编排、记忆管理、评估基础设施）如何使新agent部署从数周缩短至一周 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-e40203eb-llm-16-2.html">预计算批量LLM推理将生鲜复购延迟从16秒降至2秒</a></h3>
+        <p class="ex-sum">DoorDash通过离线批量LLM推理预计算周期性购买需求，结合确定性验证和实时目录解析，将生鲜复购延迟从16秒降至2秒，下单率提升34%。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-e40203eb-llm-16-2.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 63" data-cat="ai-for-science"
+               data-text="压力依赖去溶剂化势揭示蛋白可塌缩性拓扑依赖性 核心突破：压力不稳定化完全折叠态但可促进水介导紧凑构象，可塌缩性变化强烈依赖天然态拓扑
+解决的问题：溶剂介导相互作用和静水压对蛋白可塌缩性的影响机制不明
+研究价值：揭示天然态拓扑决定压力敏感性，为蛋白结构-溶剂-环境相互作用提供新见解 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-3f6bb3ed-event.html">压力依赖去溶剂化势揭示蛋白可塌缩性拓扑依赖性</a></h3>
+        <p class="ex-sum">扩展蛋白可塌缩性理论框架，纳入压力依赖去溶剂化势，发现压力不稳定化完全折叠态但可促进水介导紧凑构象，非局域接触比例越高压力诱导可塌缩性越大</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-3f6bb3ed-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 64" data-cat="llm"
+               data-text="分词优化问题apx-hard性证明 核心突破：证明在p≠np假设下，分词优化问题（直接和自底向上分词，压缩或单字对数似然目标，二元或更大字母表）不属于apx类，即不存在多项式时间常数因子近似算法；进一步证明即使在一元字母表上直接分词也是apx-hard，不存在多项式时间近似方案。
+解决的问题：分词优化问题的计算复杂度：能否在多项式时间内找到接近最优的分词器？
+研究价值：为分词器设计提供了理论下界，解释了为何实践中采用bpe、sentencepiece等启发式方法而非精确优化，对llm分词器设计有基础性指导意义。 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">40<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-9371350b-apx-hard.html">分词优化问题APX-hard性证明</a></h3>
+        <p class="ex-sum">论文证明分词优化问题在P≠NP下不属于APX类，直接和自底向上分词在压缩或单字对数似然目标下均无多项式时间常数因子近似算法。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-9371350b-apx-hard.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 65" data-cat="ai-for-science"
+               data-text="dna碱基对能级统计符合半poisson分布 核心突破：dft计算gc和at碱基对kohn-sham能级，统计符合半poisson分布，指向可积性与混沌中间态
+解决的问题：多体混沌量子系统的统计特征（短程能级排斥和长程谱刚性）在dna碱基对能级中的表现
+研究价值：揭示dna碱基对能级统计处于可积性和混沌之间的中间态，对电荷转移有潜在生物物理意义 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">40<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-3ce12518-dna-poisson.html">DNA碱基对能级统计符合半Poisson分布</a></h3>
+        <p class="ex-sum">通过ab initio DFT计算气相GC和AT Watson-Crick碱基对的Kohn-Sham能级，分析相邻间隙比、数方差和谱压缩性，发现统计符合半Poisson分布</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-3ce12518-dna-poisson.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 66" data-cat="llm"
+               data-text="电信领域大模型安全隐私伦理综述 核心突破：提出电信专用分类法关联隐私安全伦理与llm用例，梳理纵向数据隐私、跨境合规和可扩展护栏等开放挑战
+解决的问题：电信数据敏感且具纵向特征，llm部署面临独特安全隐私伦理风险，缺乏领域专用分析框架
+研究价值：为电信行业llm安全部署提供分类框架和挑战清单，但为综述性质无新实验或验证 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">35<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-415567a0-event.html">电信领域大模型安全隐私伦理综述</a></h3>
+        <p class="ex-sum">综述电信领域大语言模型安全隐私伦理挑战，提出电信专用分类法并系统梳理纵向数据隐私等开放研究问题</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-415567a0-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 67" data-cat="agent"
+               data-text="多智能体协作办公系统：角色路由与自演化规则 核心突破：ibn office以虚拟办公室层级结构协调多编码代理，viyra以隔离团队与自演化规则实现本地多代理协作
+解决的问题：多个ai编码与办公代理缺乏统一协调机制，任务路由、结果审查、自动升级与跨项目一致性难以保证
+研究价值：提供两种多代理协调工程范式：层级管理+任务分解（ibn office）与隔离运行+自演化规则（viyra），为多代理办公系统提供参考架构 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">40<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-75daa6e8-event.html">多智能体协作办公系统：角色路由与自演化规则</a></h3>
+        <p class="ex-sum">两个多智能体办公系统分别以虚拟办公室层级和隔离自演化团队实现多AI代理协调、委派与任务路由</p>
+        <div class="ex-foot">
+          <span class="mono">2 篇来源</span>
+          <a class="go" href="events/evt-75daa6e8-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 68" data-cat="llm"
+               data-text="sber 开源 432b 多模态 gigachat omni 核心突破：sber 以 mit 许可证在 hugging face 发布 gigachat 3.5 omni 权重（432b 参数），支持文本、图像、音频、视频（含音轨）任意组合输入，内部测试四视频平均表现超 qwen3-omni、略低于腾讯 wemm-video。
+解决的问题：多模态大模型在开源生态中的可用性——需同时处理文本/图像/音频/视频且允许商业使用。
+研究价值：432b 参数多模态模型以 mit 许可开源，降低多模态研究门槛；内部测试与 qwen3-omni、wemm-video 的对比提供了多模态视频理解能力的参考点。 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-9c11c380-sber-432b-gigachat-omni.html">Sber 开源 432B 多模态 GigaChat Omni</a></h3>
+        <p class="ex-sum">Sber 开源 432B GigaChat 3.5 Omni（MIT），支持文本/图像/音频/视频任意组合，内部测试超 Qwen3-Omni。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-9c11c380-sber-432b-gigachat-omni.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 69" data-cat="ai-for-science"
+               data-text="进化约束限制天然蛋白折叠多样性 核心突破：证明天然蛋白仅采用所有可能折叠的一小部分，进化过程限制折叠多样性
+解决的问题：蛋白折叠多样性是受生物物理约束还是进化偶然性限制
+研究价值：结合结构预测新方法、分子设计和冷冻电镜进展，揭示进化过程对折叠多样性的限制 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">40<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-da40929b-event.html">进化约束限制天然蛋白折叠多样性</a></h3>
+        <p class="ex-sum">讨论天然蛋白仅采用所有可能折叠的一小部分，结合结构预测新方法和冷冻电镜进展，揭示进化过程如何限制蛋白折叠多样性</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-da40929b-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 70" data-cat="ai-for-science"
+               data-text="matinvent强化学习微调扩散模型加速逆材料设计 核心突破：提出rl微调扩散模型工作流，以远少于先前方法的性能计算次数设计满足单一或多项性能目标的晶体
+解决的问题：逆材料设计中，满足特定性能目标需要大量性能计算，计算成本高且效率低，限制了高效探索满足性能约束的晶体结构
+研究价值：将强化学习与扩散模型结合用于逆材料设计，为高效探索满足性能约束的晶体结构提供新范式，发表于nature machine intelligence ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-9db55a36-matinvent.html">MatInvent强化学习微调扩散模型加速逆材料设计</a></h3>
+        <p class="ex-sum">MatInvent是Chen等人提出的RL微调扩散模型工作流，以远少于先前方法的性能计算次数设计满足性能目标的晶体，2026年11月26日在线发表于Nature Machine Intelligenc</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-9db55a36-matinvent.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 71" data-cat="数字孪生"
+               data-text="etri开源fedit 2.0统一异构数字孪生 核心突破：fedit 2.0框架实现跨领域数字孪生的数据与功能统一链接，无需重建现有基础设施
+解决的问题：现有数字孪生系统多为独立运行，难以跨平台共享数据与功能，限制综合分析与灾害预测能力
+研究价值：为多领域数字孪生集成提供开源软件框架，支持ai预测分析与混合仿真，降低跨系统整合门槛 数字孪生">
+        <div class="ex-top">
+          <span class="dot" style="background: #ef4444"></span>
+          <span class="ex-cat">数字孪生</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-11278d7e-etri-fedit-2-0.html">ETRI开源FeDiT 2.0统一异构数字孪生</a></h3>
+        <p class="ex-sum">ETRI开源FeDiT 2.0框架，统一交通、环境、能源等独立数字孪生，支持集成监控、预测与灾害响应</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-11278d7e-etri-fedit-2-0.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 72" data-cat="agent"
+               data-text="specengineeringbench 编码智能体规格工程评测 核心突破：提出 specengineeringbench 基准，评估编码智能体作为自主规格工程师的能力
+解决的问题：如何评估编码智能体在规格工程任务中的自主能力
+研究价值：为编码智能体规格工程能力提供评测基准 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">30<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-25f293b1-specengineeringbench.html">SpecEngineeringBench 编码智能体规格工程评测</a></h3>
+        <p class="ex-sum">SpecEngineeringBench 是 2026 年 11 月 24 日提交至 arXiv 的编码智能体规格工程评测基准，旨在评估智能体作为自主规格工程师的能力，原文信息有限。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-25f293b1-specengineeringbench.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 73" data-cat="agent"
+               data-text="ai落地中可跨模型迭代持续积累的工程能力 核心突破：提出&#39;如果底层模型明天被替换，团队技术壁垒和产品价值还剩下多少&#39;的判断方法
+解决的问题：基础模型和ai平台快速迭代使单点技术优势生命周期缩短，技术团队需要识别哪些工程能力能跨越模型和平台迭代持续积累价值
+研究价值：从投资视角讨论模型评测、数据与反馈闭环、模型路由和调度、推理成本优化、工程可靠性及企业工作流和行业know-how等可积累能力；结合模型调度中间层、存算一体芯片、光互联三个产业案例分析技术领先与商业成功的距离 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">40<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-a015740d-ai.html">AI落地中可跨模型迭代持续积累的工程能力</a></h3>
+        <p class="ex-sum">华映资本李岩在AICon分享AI落地中跨模型迭代可积累的能力，涵盖模型评测、数据闭环、推理调度及工程可靠性，结合三个产业案例分析。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-a015740d-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 74" data-cat="ai-for-science"
+               data-text="细胞表征学习中测量噪声缩放律 核心突破：gowri等在nature mi识别出细胞表征学习中模型性能与训练数据噪声之间的简单数学关系
+解决的问题：噪声生物数据中ml模型性能如何受测量噪声影响缺乏定量缩放律指导
+研究价值：为生物学及其他噪声数据领域的ml研究提供可操作的噪声-性能缩放关系，指导实验设计与模型选择 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-7a3fe3d3-event.html">细胞表征学习中测量噪声缩放律</a></h3>
+        <p class="ex-sum">Gowri等在Nature MI发表细胞表征学习测量噪声缩放律，揭示模型性能与数据噪声的简单数学关系，可指导噪声数据ML研究。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-7a3fe3d3-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 75" data-cat="ai-for-science"
+               data-text="ai设计蛋白rf-409激活缺陷胰岛素受体 核心突破：ai设计的蛋白rf-409在小鼠模型中成功激活了胰岛素本身无法激活的缺陷胰岛素受体，降低了血糖并减轻了胰腺损伤。
+解决的问题：严重胰岛素抵抗的罕见遗传性疾病中，胰岛素受体基因突变导致受体无法正常响应胰岛素，现有治疗手段有限。
+研究价值：展示了ai蛋白设计在靶向缺陷受体（而非仅野生型受体）方面的能力，为罕见遗传性胰岛素抵抗提供了潜在新治疗路径。 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-316f7692-ai-rf-409.html">AI设计蛋白RF-409激活缺陷胰岛素受体</a></h3>
+        <p class="ex-sum">AI设计蛋白RF-409在小鼠中激活缺陷胰岛素受体，降低血糖并减轻胰腺损伤，提示罕见胰岛素抵抗新疗法。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-316f7692-ai-rf-409.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 76" data-cat="agent"
+               data-text="deepagents开源框架支持智能体任务并行分叉 核心突破：任务实时分叉机制，将单个ai任务拆分为多个并行分支同时测试不同方案
+解决的问题：ai智能体顺序执行单一方案时可靠性不足，需要并行探索多种解法以降低编码和研究任务中的错误风险
+研究价值：提供终端智能体与python框架双模式，支持任意工具调用模型，内置安全预设阻止破坏性命令，任务分叉机制为并行智能体探索提供实用实现 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">40<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-c42b91f6-deepagents.html">Deepagents开源框架支持智能体任务并行分叉</a></h3>
+        <p class="ex-sum">Pydantic Deepagents开源框架支持将智能体任务分叉为多个并行分支，同时测试不同方案并选择最优结果，兼容任意工具调用模型。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-c42b91f6-deepagents.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 77" data-cat="llm"
+               data-text="gpt-6模型具备蛋白质结构设计能力 核心突破：gpt-6模型利用推理与代码实现蛋白质结构与序列设计，实验室测试在五个靶标上验证了结合证据
+解决的问题：基础大语言模型能否在不依赖专用蛋白质设计工具的情况下，直接完成蛋白质结构与序列设计任务
+研究价值：验证了基础模型在生物分子设计领域的内在推理与代码生成能力，为ai驱动蛋白质设计提供新路径 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">55<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-e21bdf88-gpt-6.html">GPT-6模型具备蛋白质结构设计能力</a></h3>
+        <p class="ex-sum">GPT-6模型通过推理和代码设计蛋白质结构与序列，实验室测试在五个靶标上发现结合证据，展示基础模型内在设计能力</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-e21bdf88-gpt-6.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 78" data-cat="agent"
+               data-text="编码代理仓库级开发任务的规模化运行与开源实现 核心突破：编码代理在仓库级开发任务中实现企业规模化运行（15,000 仓库、25,000+ 次运行）与开源可定制部署（daiv 3.0 可观测会话与出口控制）
+解决的问题：编码代理如何在大规模代码仓库中可靠执行开发任务，同时控制推理成本、确保输出契约并管理网络安全风险
+研究价值：提供企业规模化（ifood 结构化输出与成本管控）与开源可定制（daiv 多模型支持与沙箱网络定义）两条工程路径的参考实现 agent">
+        <div class="ex-top">
+          <span class="dot" style="background: #8b5cf6"></span>
+          <span class="ex-cat">Agent</span>
+          <span class="ex-imp">60<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-6c945418-event.html">编码代理仓库级开发任务的规模化运行与开源实现</a></h3>
+        <p class="ex-sum">iFood 在 15,000 仓库运行编码代理完成 25,000+ 次任务，平均成本 US$0.04/次；DAIV 3.0 开源代理支持 GitLab/GitHub 的 issue 到 MR 自动化</p>
+        <div class="ex-foot">
+          <span class="mono">2 篇来源</span>
+          <a class="go" href="events/evt-6c945418-event.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 79" data-cat="llm"
+               data-text="通用llm蛋白序列预测超过专用模型 核心突破：通用llm在细菌蛋白序列预测中超过专用蛋白语言模型。
+解决的问题：评估通用llm能否执行此前由专用ai工具完成的蛋白质序列/结构预测与设计任务。
+研究价值：为llm在计算生物学中的能力边界提供早期证据，并推动对蛋白生物学llm的探索。 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">50<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-15b12988-llm.html">通用LLM蛋白序列预测超过专用模型</a></h3>
+        <p class="ex-sum">Nature报道通用LLM预测罕见细菌蛋白序列，最新Claude超过专用蛋白语言模型，引发计算生物学界关注。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-15b12988-llm.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 80" data-cat="ai-for-science"
+               data-text="codex与astra搜索kepler/tess系外行星 核心突破：业余天文学家利用codex和astra在nasa公开天文数据中发现潜在系外行星
+解决的问题：系外行星搜索需处理海量天文数据，传统流程对非专业研究者门槛较高
+研究价值：展示了ai编码与分析工具辅助天文数据挖掘、降低业余研究者参与门槛的可行性 ai for science">
+        <div class="ex-top">
+          <span class="dot" style="background: #10b981"></span>
+          <span class="ex-cat">AI for Science</span>
+          <span class="ex-imp">40<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-1dd18fe5-codex-astra-kepler-tess.html">Codex与Astra搜索Kepler/TESS系外行星</a></h3>
+        <p class="ex-sum">两名业余天文学家使用Codex和Astra在NASA Kepler与TESS空间望远镜公开数据中搜索并发现潜在系外行星。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-1dd18fe5-codex-astra-kepler-tess.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 81" data-cat="设计仿真"
+               data-text="npco物理ai代理模型加速汽车热/结构/流体仿真 核心突破：基于历史仿真数据训练的代理模型在1秒内预测未仿真设计的完整场分布，使工程师可在仿真预算内探索远超多于程序预算的变体数量
+解决的问题：汽车设计中完整热/结构/流体仿真耗时数小时至数天，严重限制设计空间探索范围和迭代速度
+研究价值：提供物理ai代理模型在汽车设计中的工程化部署模式：学习历史仿真→快速预测→求解器验证闭环，适用于仅有少数仿真专家的小型团队 设计仿真">
+        <div class="ex-top">
+          <span class="dot" style="background: #f59e0b"></span>
+          <span class="ex-cat">设计仿真</span>
+          <span class="ex-imp">40<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-a8b144db-npco-ai.html">NPco物理AI代理模型加速汽车热/结构/流体仿真</a></h3>
+        <p class="ex-sum">NPco物理AI平台从历史热/结构/流体仿真中学习，1秒预测未仿真设计的完整场分布，使汽车设计团队可在预算内探索更多变体。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-a8b144db-npco-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 82" data-cat="llm"
+               data-text="langchain获iso 42001 ai管理认证 核心突破：langchain宣布其ai管理系统获得iso/iec 42001国际认证，称通过langsmith平台实现
+解决的问题：ai工程团队缺乏标准化的ai管理系统合规认证路径
+研究价值：为ai工程团队提供ai管理系统合规的参考案例，但技术细节不足 llm">
+        <div class="ex-top">
+          <span class="dot" style="background: #3b82f6"></span>
+          <span class="ex-cat">LLM</span>
+          <span class="ex-imp">30<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-993f0c61-langchain-iso-42001-ai.html">LangChain获ISO 42001 AI管理认证</a></h3>
+        <p class="ex-sum">LangChain宣布通过LangSmith获得ISO 42001 AI管理系统认证，未披露具体审计范围与技术细节</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-993f0c61-langchain-iso-42001-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+      <article class="ex-card" style="--i: 83" data-cat="数字孪生"
+               data-text="欧洲工业巨头ai数字孪生进入核心产线 核心突破：西门子、梅赛德斯-奔驰、奥迪、大众等欧洲工业巨头将ai与数字孪生系统从试点项目推进至核心生产运营流程（截至2026年11月底）。
+解决的问题：制造业物理产线变更需先经虚拟验证以降低试错成本；ai与数字孪生结合用于实时质量缺陷标记、设备故障预测及设计迭代周期压缩。
+研究价值：展示了ai+数字孪生在大规模工业制造中从试点到量产的部署路径，同期北美机器人订单同比增长25%表明全球协同推进趋势。 数字孪生">
+        <div class="ex-top">
+          <span class="dot" style="background: #ef4444"></span>
+          <span class="ex-cat">数字孪生</span>
+          <span class="ex-imp">40<small>IMP</small></span>
+        </div>
+        <h3><a href="events/evt-6d0c3ba5-ai.html">欧洲工业巨头AI数字孪生进入核心产线</a></h3>
+        <p class="ex-sum">西门子、奔驰、奥迪、大众等欧洲工业巨头将AI数字孪生系统从试点推进至核心产线，实现实时缺陷检测与故障预测。</p>
+        <div class="ex-foot">
+          <span class="mono">1 篇来源</span>
+          <a class="go" href="events/evt-6d0c3ba5-ai.html">证据链 →</a>
+        </div>
+      </article>
+
+    </div>
+    <div class="ex-empty" id="exempty">没有匹配的事件，换个关键词试试。</div>
+    <div class="ex-pager" id="expager"></div>
+  </section>
+</div>
+
+<footer><div class="wrap">
+  <span>AI Research Intelligence · Weekly Report Agent</span>
+  <span class="mono">生成于 2026-11-30 08:01 · 2026-W49</span>
+</div></footer>
+
+<script>
+(function(){
+  var q = document.getElementById('exq');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.ex-card'));
+  var empty = document.getElementById('exempty');
+  var pager = document.getElementById('expager');
+  var PER = 6;            // 3 列 × 2 行
+  var active = 'all';
+  var page = 0;
+  var matched = cards.slice();
+
+  function renderPager(){
+    var pages = Math.ceil(matched.length / PER);
+    if (pages <= 1) { pager.className = 'ex-pager'; pager.innerHTML = ''; return; }
+    pager.className = 'ex-pager show';
+    var html = '<button class="ex-pg nav" data-p="prev" ' + (page === 0 ? 'disabled' : '') + '>&lsaquo;</button>';
+    for (var i = 0; i < pages; i++) {
+      html += '<button class="ex-pg' + (i === page ? ' on' : '') + '" data-p="' + i + '">' + (i + 1) + '</button>';
+    }
+    html += '<button class="ex-pg nav" data-p="next" ' + (page === pages - 1 ? 'disabled' : '') + '>&rsaquo;</button>';
+    pager.innerHTML = html;
+  }
+  function apply(reset){
+    var t = (q.value || '').trim().toLowerCase();
+    matched = cards.filter(function(c){
+      return (active === 'all' || c.dataset.cat === active) && (!t || c.dataset.text.indexOf(t) > -1);
+    });
+    if (reset) page = 0;
+    var pages = Math.ceil(matched.length / PER);
+    if (page > pages - 1) page = Math.max(0, pages - 1);
+    cards.forEach(function(c){ c.style.display = 'none'; c.style.animation = 'none'; });
+    void document.getElementById('explorer').offsetWidth;  // 强制 reflow，让换页重放入场动画
+    var start = page * PER, end = start + PER;
+    matched.slice(start, end).forEach(function(c, i){
+      c.style.display = '';
+      c.style.setProperty('--i', i);   // 换页重放入场动画
+      c.style.animation = '';
+    });
+    empty.style.display = matched.length ? 'none' : 'block';
+    pager.style.display = (matched.length && pages > 1) ? 'flex' : 'none';
+    document.getElementById('excount').textContent = matched.length + ' 个事件';
+    renderPager();
+  }
+  q.addEventListener('input', function(){ apply(true); });
+  document.querySelectorAll('.ex-f').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('.ex-f').forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      active = b.dataset.f;
+      apply(true);
+    });
+  });
+  pager.addEventListener('click', function(e){
+    var btn = e.target.closest('.ex-pg');
+    if (!btn || btn.disabled) return;
+    var p = btn.dataset.p;
+    if (p === 'prev') page = Math.max(0, page - 1);
+    else if (p === 'next') page += 1;
+    else page = parseInt(p, 10);
+    apply(false);
+    document.getElementById('explorer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  apply(true);
+})();
+</script>
+</body>
+</html>

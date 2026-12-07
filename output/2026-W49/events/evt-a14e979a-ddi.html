@@ -138,7 +138,7 @@ footer .wrap { display: flex; justify-content: space-between; font-size: 12.5px;
     <div class="mark">AI</div>
     <div class="name">AI Research Intelligence<small>AI 前沿研究周报 · 多源聚合 / 事件聚类 / 重要性评分</small></div>
   </a>
-  <div class="issue"><a href="../index.html"><b>2026-W49</b> · 2026-11-30</a></div>
+  <div class="issue"><a href="../index.html"><b>2026-W49</b> · 2026-12-01</a></div>
 </div></div>
 <style>:root { --cat-color: #10b981; }</style>
 
@@ -166,8 +166,8 @@ footer .wrap { display: flex; justify-content: space-between; font-size: 12.5px;
       </div>
       <div class="score-box">
         <div class="l">Impact · 影响力</div>
-        <div class="v">45<small> / 100</small></div>
-        <div class="bar"><i style="width: 45%; background: #10b981;"></i></div>
+        <div class="v">50<small> / 100</small></div>
+        <div class="bar"><i style="width: 50%; background: #10b981;"></i></div>
       </div>
     </div>
   </div>
@@ -177,15 +177,15 @@ footer .wrap { display: flex; justify-content: space-between; font-size: 12.5px;
       <!-- Summary -->
       <div class="sec reveal">
         <div class="sec-head"><div><span class="kicker">Summary</span><h2>事件摘要</h2></div></div>
-        <p class="prose" style="white-space:pre-line">核心突破：构建描述推导DDI基准，定义四种化学重叠控制留出方案，揭示分子表征排名随测试集新颖性系统性变化
-解决的问题：DDI预测需将两个分子表征组合为关系结果，现有基准缺乏对训练-测试化学重叠程度的系统控制与评估
-研究价值：为分子表征学习在DDI预测任务中的评估提供标准化框架，揭示表征选择依赖评估协议与测试集新颖性</p>
-        <p class="chain-note">当前可得资料的证据边界（未说明不等于未开展）：仅基于DrugBank单一数据源，六类标签为文本推导而非临床验证，未涉及多任务或时序DDI预测，分类器头变化不影响排名但绝对性能有波动</p>
+        <p class="prose" style="white-space:pre-line">核心突破：从DrugBank描述构建六类标签和四种留出制度，发现分子指纹在高重叠随机划分领先而图衍生表征在骨架不相交划分领先，且差距随重叠限制增加而扩大。
+解决的问题：DDI预测需将两个分子表征组合为关系结果，DrugBank仅提供策展人描述而非现成类别标签，且现有评估未系统考察测试集化学新颖性对表征排名稳定性的影响。
+研究价值：揭示了分子表征评估中一个被忽视的维度——排名对测试集划分的依赖性，为DDI预测和更广泛的分子表征学习提供了更严格的评估协议。</p>
+        <p class="chain-note">当前可得资料的证据边界（未说明不等于未开展）：仅基于DrugBank单一数据源和六类文本衍生标签，未涉及多数据源验证；分类器头变化影响绝对性能但不改变相对排名，未探索更深层的表征交互机制；无湿实验或临床验证</p>
 
-        <details><summary>评分依据 · 价值分 53.5 · 推荐排序分 38.8</summary>
-          <p class="prose">重要性：四种留出方案系统控制化学重叠，为DDI表征评估提供标准化框架（文章0）</p>
-          <p class="prose">新颖性：描述推导标签空间和骨架不相交评估为DDI基准提供新维度（文章0）</p>
-          <p class="prose">影响力：限于DDI预测单一任务和DrugBank单一数据源，推广性有限（文章0）</p>
+        <details><summary>评分依据 · 价值分 55.0 · 推荐排序分 37.6</summary>
+          <p class="prose">重要性：DDI基准提供了对分子表征评估的有用但有限贡献，揭示了排名依赖性但未提出新预测方法（文章1）。</p>
+          <p class="prose">新颖性：从DrugBank描述衍生标签并设计四种化学重叠限制制度构成相对已有DDI评估的明确新评估框架（文章1）。</p>
+          <p class="prose">影响力：基准在五个种子和多种分类器头下展示可复现的排名变化模式，但限于DDI单一任务，未展示跨任务泛化（文章1）。</p>
           <p class="chain-note">价值分 = 40% 重要性 + 30% 新颖性 + 30% 影响力，反映研究或工程贡献。推荐排序分另考虑来源、证据相关性与时效；排序更低不代表价值更低。热度和文章数量不加分。</p>
         </details>
       </div>
@@ -204,8 +204,8 @@ footer .wrap { display: flex; justify-content: space-between; font-size: 12.5px;
           <h3><span class="step">A1</span><a href="http://arxiv.org/abs/2611.32371v1" target="_blank" rel="noopener noreferrer">A Description-Derived Drug-Drug Interaction Benchmark Reveals Split-Dependent Molecular Representation Rankings</a></h3>
           <p class="sum">Drug-drug interaction (DDI) prediction is clinically important and poses a distinct challenge for molecular representation learning. Unlike single-molecule property prediction, DDI requires a predictor to compose two molecular representations into a relational outcome. DrugBank provides curator-authored DDI descriptions rather than ready-made categorical labels, so a categorical prediction target must first be derived from the text. We construct a dataset of DDI pairs by mapping processed descriptions to six text-derived categories and define a benchmark with four holdout regimes that...</p>
 
-          <p class="chain-note">文章对本事件的证据相关性 92% · 构建描述推导DDI基准，系统比较分子指纹、预训练序列和图特征在四种化学重叠控制留出方案下的表现，揭示表征排名随测试集新颖性变化</p>
-          <blockquote class="chain-note">representation rankings change with test-set novelty under a fixed description-derived label space</blockquote>
+          <p class="chain-note">文章对本事件的证据相关性 92% · 完整描述DDI基准构建方法、四种留出制度设计和核心发现（表征排名随测试集新颖性变化），是事件唯一来源。</p>
+          <blockquote class="chain-note">These results show that representation rankings change with test-set novelty under a fixed description-derived label space.</blockquote>
 
           <div class="ameta">
             <span class="src-tag">arxiv.org · 来源参考评分 90/100
@@ -256,7 +256,7 @@ footer .wrap { display: flex; justify-content: space-between; font-size: 12.5px;
 
 <footer><div class="wrap">
   <span>AI Research Intelligence · Weekly Report Agent</span>
-  <span class="mono">生成于 2026-11-30 08:01 · 2026-W49</span>
+  <span class="mono">生成于 2026-12-01 09:25 · 2026-W49</span>
 </div></footer>
 </body>
 </html>

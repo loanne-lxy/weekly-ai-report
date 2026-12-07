@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent — AI 前沿资讯周报</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f6f8fc; --surface: #ffffff; --surface-2: #eef3fa;
+  --line: #e6ebf3; --line-2: #d2dcec;
+  --text: #1c2534; --text-2: #46536a; --text-3: #66748c; --text-4: #98a3b8;
+  --accent: #1a73e8; --accent-2: #185abc; --accent-soft: rgba(26,115,232,.08);
+  --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: "Inter", -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --radius: 18px; --radius-sm: 14px;
+  --shadow: 0 1px 2px rgba(28,37,52,.04), 0 2px 10px rgba(28,37,52,.05);
+  --shadow-2: 0 8px 22px rgba(28,37,52,.09), 0 2px 6px rgba(28,37,52,.05);
+  --shadow-3: 0 16px 40px rgba(28,37,52,.13), 0 4px 12px rgba(28,37,52,.06);
+}
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: inherit; text-decoration: none; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
+.kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.catbar { height: 4px; background: linear-gradient(90deg, var(--cat-color, var(--accent)), rgba(255,255,255,0) 88%); position: relative; z-index: 2; }
+
+/* ── Ambient background ── */
+.bg-glow { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bg-glow::before, .bg-glow::after { content: ""; position: absolute; border-radius: 50%; filter: blur(72px); }
+.bg-glow::before { width: 560px; height: 560px; top: -200px; right: -140px; background: radial-gradient(circle, rgba(26,115,232,.18), transparent 68%); animation: drift1 26s ease-in-out infinite; }
+.bg-glow::after { width: 520px; height: 520px; top: -150px; left: -160px; background: radial-gradient(circle, rgba(106,176,255,.20), transparent 68%); animation: drift2 30s ease-in-out infinite; }
+@keyframes drift1 { 0%,100%{ transform: translate(0,0);} 50%{ transform: translate(-40px,30px);} }
+@keyframes drift2 { 0%,100%{ transform: translate(0,0);} 50%{ transform: translate(36px,26px);} }
+.topbar { position: sticky; top: 0; z-index: 20; }
+footer { position: relative; z-index: 1; }
+
+/* ── Motion ── */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.reveal { animation: fadeUp .6s cubic-bezier(.22,.8,.32,1) both; }
+.crumb { animation: fadeUp .5s ease both; }
+.cat-head { animation: fadeUp .55s ease .08s both; }
+.catnav { animation: fadeUp .55s ease .16s both; }
+
+/* ── Topbar ── */
+.topbar { background: rgba(255,255,255,.82); backdrop-filter: blur(14px) saturate(160%); border-bottom: 1px solid var(--line); }
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand .mark { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; box-shadow: var(--shadow); }
+.brand .name { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text); }
+.brand .name small { display: block; font-size: 10px; font-weight: 400; letter-spacing: .02em; color: var(--text-3); text-transform: none; margin-top: 1px; }
+.topbar .issue { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
+.topbar .issue b { color: var(--accent); font-weight: 700; }
+
+.crumb { font-size: 13px; color: var(--text-3); padding: 20px 0 0; }
+.crumb a:hover { color: var(--accent); text-decoration: underline; }
+
+.cat-head { padding: 14px 0 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.cat-head h1 { font-size: 32px; font-weight: 800; letter-spacing: -.025em; display: flex; align-items: center; gap: 13px; color: var(--text); }
+.cat-head .count { font-family: var(--mono); font-size: 13.5px; color: var(--text-3); margin-left: auto; align-self: center; }
+.cat-head .count b { color: var(--text); font-size: 16px; }
+.cat-sum { width: 100%; font-size: 14px; color: var(--text-2); line-height: 1.75; margin-top: 12px; }
+
+/* 分类导航条 */
+.catnav { display: flex; gap: 9px; overflow-x: auto; padding: 20px 0 4px; flex-wrap: wrap; }
+.catnav a { font-size: 13px; font-weight: 500; color: var(--text-2); background: var(--surface); border: 1px solid var(--line-2); border-radius: 22px; padding: 8px 16px; white-space: nowrap; transition: all .2s; box-shadow: var(--shadow); }
+.catnav a:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+.catnav a.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; box-shadow: var(--shadow-2); }
+.catnav a .mono { margin-left: 7px; opacity: .8; font-size: 11px; }
+
+/* 事件列表 */
+.list { padding: 20px 0 6px; }
+.evt { display: grid; grid-template-columns: minmax(0,1fr) 150px; gap: 20px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); padding: 22px 24px; margin-bottom: 15px; box-shadow: var(--shadow); transition: transform .28s cubic-bezier(.22,.8,.32,1), box-shadow .28s, border-color .28s; animation: cardIn .55s cubic-bezier(.22,.8,.32,1) both; animation-delay: calc(var(--i,0) * 60ms); }
+.evt:hover { transform: translateY(-4px); box-shadow: var(--shadow-3); border-color: var(--line-2); }
+.evt:hover h2 a { color: var(--accent); }
+.evt .top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; color: var(--text-4); flex-wrap: wrap; }
+.evt h2 { font-size: 18px; font-weight: 700; line-height: 1.5; margin-bottom: 9px; color: var(--text); letter-spacing: -.01em; }
+.evt h2 a:hover { color: var(--accent); }
+.evt .sum { font-size: 14px; color: var(--text-2); line-height: 1.78; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.evt .foot { display: flex; align-items: center; gap: 11px; margin-top: 14px; font-size: 12.5px; color: var(--text-3); flex-wrap: wrap; }
+.evt .foot .go { margin-left: auto; color: var(--accent); font-weight: 600; }
+.evt .foot .go:hover { text-decoration: underline; }
+.evt .side { display: flex; flex-direction: column; gap: 9px; justify-content: center; }
+.score-line { display: flex; align-items: center; gap: 9px; font-size: 11.5px; color: var(--text-3); }
+.score-line .mono { margin-left: auto; font-size: 12.5px; color: var(--text-2); }
+.score-line .mono b { font-size: 14px; font-weight: 700; color: var(--text); }
+.score-line .bar { width: 64px; height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.score-line .bar i { display: block; height: 100%; border-radius: 3px; transform-origin: left; animation: barGrow .9s .4s cubic-bezier(.22,.8,.32,1) both; }
+
+footer { margin-top: 44px; border-top: 1px solid var(--line); padding: 24px 0 38px; }
+footer .wrap { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-3); gap: 12px; flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+  .evt { grid-template-columns: 1fr; }
+  .evt .side { flex-direction: row; flex-wrap: wrap; gap: 14px; }
+  .cat-head h1 { font-size: 26px; }
+  .cat-head .count { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; transition-duration: .001ms !important; }
+}
+</style>
+<style>:root { --cat-color: #8b5cf6; }</style>
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+<div class="catbar"></div>
+
+<div class="topbar"><div class="wrap">
+  <a class="brand" href="index.html">
+    <div class="mark">AI</div>
+    <div class="name">AI Research Intelligence<small>AI 前沿研究周报 · 多源聚合 / 事件聚类 / 重要性评分</small></div>
+  </a>
+  <div class="issue"><a href="index.html"><b>2026-W50</b> · 2026-12-07</a></div>
+</div></div>
+
+<div class="wrap">
+  <div class="crumb"><a href="index.html">← 返回周报</a> · Agent</div>
+
+  <div class="cat-head">
+    <h1><span class="dot" style="background: #8b5cf6; width: 12px; height: 12px;"></span>🤖 Agent</h1>
+    <span class="count"><b>32</b> 个事件 · 按推荐排序分排序</span>
+    <p class="cat-sum">本周观察到编码Agent用于机器人模仿学习数据策展，可自主发现长暂停、模糊策略和易错动作等缺陷并修复，报告11个单任务平均成功率从34.5%提升至98.0%，部分策略零样本迁移真实机器人。其意义在于将Agent从任务执行扩展到训练数据诊断与策略迭代，为缩小teacher-student差距提供闭环方法。</p>
+  </div>
+
+  <nav class="catnav">
+    <a href="index.html">全部事件<span class="mono">96</span></a>
+
+    <a href="llm.html" class="">LLM<span class="mono">32</span></a>
+
+    <a href="agent.html" class="on">Agent<span class="mono">32</span></a>
+
+    <a href="ai-for-science.html" class="">AI for Science<span class="mono">23</span></a>
+
+    <a href="design-simulation.html" class="">设计仿真<span class="mono">5</span></a>
+
+    <a href="digital-twin.html" class="">数字孪生<span class="mono">4</span></a>
+
+    <a href="其他.html" class="">其他<span class="mono">0</span></a>
+
+  </nav>
+
+  <div class="list">
+
+    <article class="evt" style="--i: 0">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-C8A3AB</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-bbc8a3ab-gemini-robotics-2-5-vla.html">Gemini Robotics 2.5 VLA 模型工业部署与安全</a></h2>
+        <p class="sum">DeepMind 发布 Gemini Robotics 2.5 VLA 模型，200+ 任务成功率提升 30-100%，奔驰产线分拣 96%，开源 ASIMOV-jailbreak 安全基准。</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-bbc8a3ab-gemini-robotics-2-5-vla.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 70%; background: var(--accent);"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 60%; background: #8b5cf6;"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 60%; background: #10b981;"></i></span><span class="mono"><b>60</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 1">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-943926</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-f8943926-agent-98.html">编码Agent自主策展数据将机器人策略成功率提至98%</a></h2>
+        <p class="sum">编码Agent迭代策展演示数据并训练策略，11任务成功率从34.5%升至98.0%，部分零样本迁移真实机器人。</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-f8943926-agent-98.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 70%; background: var(--accent);"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 70%; background: #8b5cf6;"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 60%; background: #10b981;"></i></span><span class="mono"><b>60</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 2">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-24FA87</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-0424fa87-claude-rust-7.html">Claude智能体发现Rust编译器7年潜伏健全性缺陷</a></h2>
+        <p class="sum">Anthropic利用大模型智能体框架发现Rust编译器7年潜伏健全性缺陷及eBPF验证器100多个安全漏洞</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-0424fa87-claude-rust-7.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 70%; background: var(--accent);"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 60%; background: #8b5cf6;"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 65%; background: #10b981;"></i></span><span class="mono"><b>65</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 3">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-500E2B</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-4a500e2b-suga.html">SuGA手术式梯度对齐多任务机器人后训练</a></h2>
+        <p class="sum">SuGA通过模块级梯度门控和任务路由LoRA解决多任务机器人后训练中的梯度冲突，物理双臂机器人成功率从20%提升至55%。</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-4a500e2b-suga.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 70%; background: var(--accent);"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 70%; background: #8b5cf6;"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 60%; background: #10b981;"></i></span><span class="mono"><b>60</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 4">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-CEAA4F</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-6fceaa4f-notetaker.html">NoteTaker因果累积奖励训练经验知识记忆更新</a></h2>
+        <p class="sum">NoteTaker通过SFT+RL训练笔记本模型重写持久笔记，因果累积奖励实现跨任务知识积累，Qwen3.5-9B留出成功率从33.6升至53.8</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-6fceaa4f-notetaker.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 65%; background: var(--accent);"></i></span><span class="mono"><b>65</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 70%; background: #8b5cf6;"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 60%; background: #10b981;"></i></span><span class="mono"><b>60</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 5">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-9715AB</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-979715ab-event.html">基于第一人称视频的视听融合交互感知导航框架</a></h2>
+        <p class="sum">RoboLINE融合3D视觉与空间音频预测说话者注视，经real-to-sim RL重定向实现人形机器人交互感知导航</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-979715ab-event.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 65%; background: var(--accent);"></i></span><span class="mono"><b>65</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 70%; background: #8b5cf6;"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 50%; background: #10b981;"></i></span><span class="mono"><b>50</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 6">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-1447B2</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-a61447b2-claude-code.html">Claude Code 不再询问功能泄露密钥漏洞</a></h2>
+        <p class="sum">Claude Code 不再询问功能将含密钥的 shell 命令写入本地配置文件，63 个组织受影响，GitGuardian 确认 31088 个密钥暴露且 5343 个仍有效</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-a61447b2-claude-code.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 70%; background: var(--accent);"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 60%; background: #10b981;"></i></span><span class="mono"><b>60</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 7">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-88598A</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-2e88598a-dexndf.html">DexNDF跨具身灵巧手几何距离场先验</a></h2>
+        <p class="sum">DexNDF以能量模型学习跨具身灵巧手距离场，TorusHand表示旋转关节，轻量适配器零样本泛化到未见手，多任务验证。</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-2e88598a-dexndf.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 60%; background: var(--accent);"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 70%; background: #8b5cf6;"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 50%; background: #10b981;"></i></span><span class="mono"><b>50</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 8">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-920057</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-09920057-vla.html">VLA模型内省特征实现早期故障预测</a></h2>
+        <p class="sum">WAIT特征从VLA内部信号提取四类内省特征，学习时间模式预测故障，在LIBERO上超越现有方法并泛化到未见任务。</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-09920057-vla.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 60%; background: var(--accent);"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 60%; background: #8b5cf6;"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 50%; background: #10b981;"></i></span><span class="mono"><b>50</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 9">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-3D2744</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-683d2744-event.html">多智能体强化学习实现机器人团队安全导航与高效搜索</a></h2>
+        <p class="sum">FSC-PPO用可行速度集gauge map实现结构性安全导航；QUEST用图Q学习实现去中心化高效搜索，共同推进多机器人协调</p>
+        <div class="foot">
+          <span class="mono">2 篇来源文章</span>
+          <a class="go" href="events/evt-683d2744-event.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 65%; background: var(--accent);"></i></span><span class="mono"><b>65</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 65%; background: #8b5cf6;"></i></span><span class="mono"><b>65</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 45%; background: #10b981;"></i></span><span class="mono"><b>45</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 10">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-FC2BA7</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-35fc2ba7-agent.html">失败经验结构化引导长程Agent恢复与信任校准</a></h2>
+        <p class="sum">EDGAR用执行依赖图和持久事实账本指导冻结LLM的恢复决策；CausalTrust用因果溯源图校准多智能体系统中监督者的委派信任，并构建反事实基准验证。</p>
+        <div class="foot">
+          <span class="mono">2 篇来源文章</span>
+          <a class="go" href="events/evt-35fc2ba7-agent.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 60%; background: var(--accent);"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 65%; background: #8b5cf6;"></i></span><span class="mono"><b>65</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 50%; background: #10b981;"></i></span><span class="mono"><b>50</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 11">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-C5FF53</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-e7c5ff53-bash-agent-harness.html">单bash工具Agent Harness超越主流编码代理</a></h2>
+        <p class="sum">MSRA开源Freehand：200词提示+单bash工具，11项测试超越Codex/Claude Code，成本降49%</p>
+        <div class="foot">
+          <span class="mono">2 篇来源文章</span>
+          <a class="go" href="events/evt-e7c5ff53-bash-agent-harness.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 70%; background: var(--accent);"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 70%; background: #8b5cf6;"></i></span><span class="mono"><b>70</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 60%; background: #10b981;"></i></span><span class="mono"><b>60</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 12">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-72CDEA</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-c072cdea-harness-agentic-api.html">冻结模型+Harness的Agentic策略形式化与API优先手机控制</a></h2>
+        <p class="sum">教程形式化agentic策略闭环与harness组件并提供Push-T代码；FireAnt用FastAPI mock应用和Portable Action Layer实现API优先手机控制，Pareto</p>
+        <div class="foot">
+          <span class="mono">2 篇来源文章</span>
+          <a class="go" href="events/evt-c072cdea-harness-agentic-api.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 55%; background: var(--accent);"></i></span><span class="mono"><b>55</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 55%; background: #8b5cf6;"></i></span><span class="mono"><b>55</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 50%; background: #10b981;"></i></span><span class="mono"><b>50</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 13">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-F6C718</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-76f6c718-transformer.html">选择性循环Transformer压缩端到端驾驶模型</a></h2>
+        <p class="sum">提出LoopDrive，通过选择性循环Transformer和两阶段蒸馏-LoRA训练，在保持驾驶性能的同时降低模型规模与计算成本，揭示模块化循环设计原则</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-76f6c718-transformer.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 50%; background: var(--accent);"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 55%; background: #8b5cf6;"></i></span><span class="mono"><b>55</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 14">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-86DADF</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-6f86dadf-vercel-board.html">Vercel Board 人机协同编码智能体任务调度</a></h2>
+        <p class="sum">Vercel Board 实验性看板支持人机协同编码智能体任务调度，含租约机制与多工具同步</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-6f86dadf-vercel-board.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 50%; background: var(--accent);"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 15">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-DF5784</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-f0df5784-event.html">购买代理在模糊结账显示中的审批决策评估</a></h2>
+        <p class="sum">评估五种LLM在模糊结账显示中的审批决策，完整审批消除Qwen/Gemma全部错误</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-f0df5784-event.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 50%; background: var(--accent);"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 16">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-D6427C</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-2ed6427c-llm.html">多智能体LLM框架融合时序穿戴数据生成个性化运动建议</a></h2>
+        <p class="sum">MARPA多智能体LLM框架融合时序PA、饮食和上下文数据，报告质量较基线提升34.7%</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-2ed6427c-llm.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 50%; background: var(--accent);"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 17">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-642C89</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-d0642c89-friday.html">Friday多编码代理任务编排与交接</a></h2>
+        <p class="sum">Friday开源应用将单个开发任务拆分至约20个编码代理并行执行，支持用量耗尽时自动交接进度</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-d0642c89-friday.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 55%; background: var(--accent);"></i></span><span class="mono"><b>55</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 45%; background: #10b981;"></i></span><span class="mono"><b>45</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 18">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-F60B45</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-61f60b45-nexus-code.html">NEXUS-CODE多代理自主软件工程平台</a></h2>
+        <p class="sum">NEXUS-CODE开源平台以多代理架构实现规划、开发、测试到验证的自主软件工程闭环</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-61f60b45-nexus-code.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 50%; background: var(--accent);"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 19">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-106F4D</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-85106f4d-claude-code-js.html">Claude Code代码模式：JS编排工具调用</a></h2>
+        <p class="sum">Claude Code代码模式让模型写JS编排工具调用，大任务token减37%、成本降19%，实验性功能默认关闭</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-85106f4d-claude-code-js.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 60%; background: var(--accent);"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 20">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-6F27B5</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-906f27b5-agent.html">工单系统作为Agent任务编排模式的有效性</a></h2>
+        <p class="sum">LangChain的Harrison Chase分析工单系统作为Agent编排模式的有效性，探讨工单创建者与执行者不同组合对效果的影响。</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-906f27b5-agent.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 40%; background: var(--accent);"></i></span><span class="mono"><b>40</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 30%; background: #8b5cf6;"></i></span><span class="mono"><b>30</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 30%; background: #10b981;"></i></span><span class="mono"><b>30</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 21">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-CC2991</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-7ccc2991-agent.html">生产级Agent可观测性与安全执行架构</a></h2>
+        <p class="sum">三项工作从应用工程控制、平台可观测性、基础设施隔离执行三层推进生产级Agent的可观测性与安全。</p>
+        <div class="foot">
+          <span class="mono">3 篇来源文章</span>
+          <a class="go" href="events/evt-7ccc2991-agent.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 60%; background: var(--accent);"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 55%; background: #8b5cf6;"></i></span><span class="mono"><b>55</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 55%; background: #10b981;"></i></span><span class="mono"><b>55</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 22">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-5CA193</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-8a5ca193-evomap.html">EvoMap自进化多智能体经验基因与群体免疫机制</a></h2>
+        <p class="sum">EvoMap以经验基因、失败记录与群体免疫机制实现多智能体自进化经验继承，突破中心化编排在大规模任务中的通信与上下文瓶颈</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-8a5ca193-evomap.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 55%; background: var(--accent);"></i></span><span class="mono"><b>55</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 45%; background: #10b981;"></i></span><span class="mono"><b>45</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 23">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-D47C58</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-43d47c58-4b.html">选择性缩放训练实现4B代理主动视觉推理</a></h2>
+        <p class="sum">ZoomLynx 4B通过选择性缩放训练和偏好优化学习主动视觉推理策略，在ZoomBench和V*Bench直接回答设置中超越GPT-5.5和Gemini-3.1-pro，并发布Aperture-58</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-43d47c58-4b.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 60%; background: var(--accent);"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 60%; background: #8b5cf6;"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 24">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-0D5E63</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-d70d5e63-startlux-rsi.html">StartLux RSI 后训练闭环工程实践</a></h2>
+        <p class="sum">StartLux 将 RSI 闭环应用于后训练，AI 驱动数据构建与评测反馈迭代，StartLux-Decision 27B 以 69.1 分登顶 Decision Index 0.3.2 榜单</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-d70d5e63-startlux-rsi.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 50%; background: var(--accent);"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 25">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-E3B9BB</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-26e3b9bb-antigravity.html">Antigravity智能体优化代码库基准</a></h2>
+        <p class="sum">Antigravity智能体联合发现优化目标与低成本评估，报告TPU内核、Borg调度和DPC4预取器优化结果。</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-26e3b9bb-antigravity.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 60%; background: var(--accent);"></i></span><span class="mono"><b>60</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 55%; background: #8b5cf6;"></i></span><span class="mono"><b>55</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 50%; background: #10b981;"></i></span><span class="mono"><b>50</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 26">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-B23ABB</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-afb23abb-sierra-codex-ai.html">Sierra使用Codex构建内部AI平台</a></h2>
+        <p class="sum">Sierra使用Codex在2天内完成3个月工作量，构建帮助员工问答、备会、写代码的内部AI平台</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-afb23abb-sierra-codex-ai.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 40%; background: var(--accent);"></i></span><span class="mono"><b>40</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 30%; background: #8b5cf6;"></i></span><span class="mono"><b>30</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 27">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-0B75A8</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-500b75a8-trainium-4-cptc-agent.html">Trainium 4 CPTC量化与Agent安全护栏</a></h2>
+        <p class="sum">re:Invent 2026报道Trainium 4 CPTC量化、Agent安全护栏及Token到Task效率衡量等AI基础设施进展</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-500b75a8-trainium-4-cptc-agent.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 35%; background: var(--accent);"></i></span><span class="mono"><b>35</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 35%; background: #8b5cf6;"></i></span><span class="mono"><b>35</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 30%; background: #10b981;"></i></span><span class="mono"><b>30</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 28">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-407282</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-c4407282-glm-5-3-flash-83.html">文档代理轨迹微调 GLM 5.3 Flash 降本 83%</a></h2>
+        <p class="sum">LangChain 用文档代理生产轨迹微调 GLM 5.3 Flash，基准接近 GPT-6.1 Sol，成本降 83%，已上线生产。</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-c4407282-glm-5-3-flash-83.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 40%; background: var(--accent);"></i></span><span class="mono"><b>40</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 30%; background: #8b5cf6;"></i></span><span class="mono"><b>30</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 29">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-FFE3F9</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-e2ffe3f9-kiro-crew.html">Kiro Crew 共享代理工作区实现团队级技能自学习</a></h2>
+        <p class="sum">Kiro Crew 提供共享自学习代理工作区，修正即技能，支持代码审查等任务委托与独立预算管理</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-e2ffe3f9-kiro-crew.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 55%; background: var(--accent);"></i></span><span class="mono"><b>55</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 55%; background: #10b981;"></i></span><span class="mono"><b>55</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 30">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-3F455D</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-ca3f455d-momentic-gpt-6-2-gpt-6.html">Momentic用GPT-6.2与GPT-6构建测试代理</a></h2>
+        <p class="sum">Momentic使用GPT-6.2 Sol与GPT-6 Luna构建软件测试代理，用于测试工作流、诊断故障并解放工程师，覆盖更多测试场景并支持产品变化。</p>
+        <div class="foot">
+          <span class="mono">1 篇来源文章</span>
+          <a class="go" href="events/evt-ca3f455d-momentic-gpt-6-2-gpt-6.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 40%; background: var(--accent);"></i></span><span class="mono"><b>40</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 30%; background: #8b5cf6;"></i></span><span class="mono"><b>30</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 30%; background: #10b981;"></i></span><span class="mono"><b>30</b></span></div>
+      </div>
+    </article>
+
+    <article class="evt" style="--i: 31">
+      <div>
+        <div class="top">
+          <span class="mono">EVT-8AC4BA</span>
+          <span class="mono">2026-W50</span>
+        </div>
+        <h2><a href="events/evt-408ac4ba-llm.html">多智能体LLM与组件框架自动化构建数字孪生</a></h2>
+        <p class="sum">多智能体LLM系统与组件选择框架分别实现工业数字孪生的端到端自动化构建，降低专业开发门槛并支持跨域组件复用</p>
+        <div class="foot">
+          <span class="mono">2 篇来源文章</span>
+          <a class="go" href="events/evt-408ac4ba-llm.html">查看证据链 →</a>
+        </div>
+      </div>
+      <div class="side">
+        <div class="score-line">重要性 <span class="bar"><i style="width: 50%; background: var(--accent);"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">新颖性 <span class="bar"><i style="width: 50%; background: #8b5cf6;"></i></span><span class="mono"><b>50</b></span></div>
+        <div class="score-line">影响力 <span class="bar"><i style="width: 40%; background: #10b981;"></i></span><span class="mono"><b>40</b></span></div>
+      </div>
+    </article>
+
+  </div>
+</div>
+
+<footer><div class="wrap">
+  <span>AI Research Intelligence · Weekly Report Agent</span>
+  <span class="mono">生成于 2026-12-07 08:01 · 2026-W50</span>
+</div></footer>
+</body>
+</html>

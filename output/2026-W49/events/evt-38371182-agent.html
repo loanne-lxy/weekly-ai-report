@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>验证门控共享记忆与证据控制实现可靠多Agent执行 — AI 前沿资讯周报</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f6f8fc; --surface: #ffffff; --surface-2: #eef3fa;
+  --line: #e6ebf3; --line-2: #d2dcec;
+  --text: #1c2534; --text-2: #46536a; --text-3: #66748c; --text-4: #98a3b8;
+  --accent: #1a73e8; --accent-2: #185abc; --accent-soft: rgba(26,115,232,.08);
+  --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: "Inter", -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --radius: 18px; --radius-sm: 14px;
+  --shadow: 0 1px 2px rgba(28,37,52,.04), 0 2px 10px rgba(28,37,52,.05);
+  --shadow-2: 0 8px 22px rgba(28,37,52,.09), 0 2px 6px rgba(28,37,52,.05);
+  --shadow-3: 0 16px 40px rgba(28,37,52,.13), 0 4px 12px rgba(28,37,52,.06);
+}
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: inherit; text-decoration: none; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; position: relative; z-index: 1; }
+.kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+
+/* ── Ambient background ── */
+.bg-glow { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bg-glow::before, .bg-glow::after { content: ""; position: absolute; border-radius: 50%; filter: blur(72px); }
+.bg-glow::before { width: 560px; height: 560px; top: -200px; right: -140px; background: radial-gradient(circle, rgba(26,115,232,.18), transparent 68%); animation: drift1 26s ease-in-out infinite; }
+.bg-glow::after { width: 520px; height: 520px; top: -150px; left: -160px; background: radial-gradient(circle, rgba(106,176,255,.20), transparent 68%); animation: drift2 30s ease-in-out infinite; }
+@keyframes drift1 { 0%,100%{ transform: translate(0,0);} 50%{ transform: translate(-40px,30px);} }
+@keyframes drift2 { 0%,100%{ transform: translate(0,0);} 50%{ transform: translate(36px,26px);} }
+.topbar { position: sticky; top: 0; z-index: 20; }
+footer { position: relative; z-index: 1; }
+
+/* ── Motion ── */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes cardIn { from { opacity: 0; transform: translateY(14px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.reveal { animation: fadeUp .6s cubic-bezier(.22,.8,.32,1) both; }
+.crumb { animation: fadeUp .55s ease both; }
+.head .meta-row { animation: fadeUp .55s ease .08s both; }
+.head h1 { animation: fadeUp .55s ease .14s both; }
+.head .scores .score-box { animation: cardIn .55s cubic-bezier(.22,.8,.32,1) both; }
+.head .scores .score-box:nth-child(1) { animation-delay: .2s; }
+.head .scores .score-box:nth-child(2) { animation-delay: .28s; }
+.head .scores .score-box:nth-child(3) { animation-delay: .36s; }
+
+/* ── Topbar ── */
+.topbar { background: rgba(255,255,255,.82); backdrop-filter: blur(14px) saturate(160%); border-bottom: 1px solid var(--line); }
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand .mark { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; box-shadow: var(--shadow); }
+.brand .name { font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text); }
+.brand .name small { display: block; font-size: 10px; font-weight: 400; letter-spacing: .02em; color: var(--text-3); text-transform: none; margin-top: 1px; }
+.topbar .issue { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
+.topbar .issue b { color: var(--accent); font-weight: 700; }
+
+/* ── Head ── */
+.crumb { font-size: 13px; color: var(--text-3); padding: 20px 0 0; }
+.crumb a:hover { color: var(--accent); text-decoration: underline; }
+.head { padding: 14px 0 26px; }
+.head .meta-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; font-size: 12.5px; }
+.tag { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); padding: 3px 12px; border-radius: 20px; box-shadow: var(--shadow); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.head h1 { font-size: 34px; font-weight: 800; letter-spacing: -.025em; line-height: 1.28; margin-bottom: 18px; color: var(--text); }
+
+/* 评分带 */
+.scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 4px; }
+.score-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow); padding: 18px 20px; transition: transform .28s cubic-bezier(.22,.8,.32,1), box-shadow .28s, border-color .28s; }
+.score-box:hover { transform: translateY(-4px); box-shadow: var(--shadow-2); border-color: var(--line-2); }
+.score-box .l { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); margin-bottom: 11px; font-weight: 700; }
+.score-box .v { font-family: var(--mono); font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -.01em; }
+.score-box .v small { font-size: 13px; color: var(--text-4); font-weight: 500; }
+.score-box .bar { width: 100%; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 13px; }
+.score-box .bar i { display: block; height: 100%; border-radius: 3px; transform-origin: left; animation: barGrow .9s .45s cubic-bezier(.22,.8,.32,1) both; }
+
+/* 两栏 */
+.grid { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 28px; padding: 28px 0 12px; align-items: start; }
+.sec { margin-bottom: 32px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; gap: 14px; }
+.sec-head h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; color: var(--text); }
+.sec-head .kicker { display: block; margin-bottom: 7px; }
+.sec-head .hint { font-size: 12.5px; color: var(--text-3); }
+.prose { font-size: 16px; color: var(--text-2); line-height: 1.9; }
+.prose b { color: var(--text); font-weight: 700; }
+
+/* 证据链 */
+.chain-note { font-size: 13px; color: var(--text-3); margin-bottom: 16px; }
+.art { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); padding: 18px 20px; margin-bottom: 13px; box-shadow: var(--shadow); transition: transform .26s cubic-bezier(.22,.8,.32,1), box-shadow .26s, border-color .26s; animation: cardIn .5s cubic-bezier(.22,.8,.32,1) both; animation-delay: calc(var(--i,0) * 55ms); }
+.art:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: var(--line-2); }
+.art h3 { font-size: 15.5px; font-weight: 700; line-height: 1.5; margin-bottom: 9px; color: var(--text); }
+.art h3 a:hover { color: var(--accent); text-decoration: underline; }
+.art .sum { font-size: 13.5px; color: var(--text-2); line-height: 1.75; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 11px; }
+.art .ameta { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; font-size: 12px; color: var(--text-3); }
+.src-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--surface-2); border: 1px solid var(--line); padding: 2.5px 11px; border-radius: 20px; }
+.trust { font-family: var(--mono); font-size: 11px; color: var(--text-4); }
+.art .url { margin-left: auto; color: var(--accent); font-family: var(--mono); font-size: 11.5px; }
+.art .url:hover { text-decoration: underline; }
+.art .step { display: inline-block; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 1.5px 7px; margin-right: 9px; font-weight: 700; }
+
+/* 侧栏 */
+.side { position: sticky; top: 78px; }
+.side .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow); padding: 20px; margin-bottom: 16px; }
+.side .card h3 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); margin-bottom: 14px; font-weight: 700; }
+.kv { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; font-size: 13px; border-bottom: 1px solid var(--line); }
+.kv:last-child { border-bottom: none; }
+.kv .k { color: var(--text-3); }
+.kv .v { font-family: var(--mono); color: var(--text); font-size: 13px; font-weight: 500; }
+.src-row { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.src-row:last-child { border-bottom: none; }
+.src-row .n { font-size: 13px; font-weight: 600; color: var(--text); }
+.src-row .s { font-size: 11.5px; color: var(--text-3); margin-top: 5px; display: flex; gap: 9px; align-items: center; }
+.src-row .bar { width: 48px; height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+.src-row .bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+footer { margin-top: 44px; border-top: 1px solid var(--line); padding: 24px 0 38px; }
+footer .wrap { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-3); gap: 12px; flex-wrap: wrap; }
+
+@media (max-width: 820px) {
+  .grid { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .scores { grid-template-columns: 1fr; }
+  .head h1 { font-size: 27px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0ms !important; transition-duration: .001ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<div class="topbar"><div class="wrap">
+  <a class="brand" href="../index.html">
+    <div class="mark">AI</div>
+    <div class="name">AI Research Intelligence<small>AI 前沿研究周报 · 多源聚合 / 事件聚类 / 重要性评分</small></div>
+  </a>
+  <div class="issue"><a href="../index.html"><b>2026-W49</b> · 2026-12-01</a></div>
+</div></div>
+<style>:root { --cat-color: #8b5cf6; }</style>
+
+<div class="wrap">
+  <div class="crumb"><a href="../index.html">← 返回周报</a> · 事件详情</div>
+
+  <div class="head">
+    <div class="meta-row">
+      <span class="kicker">Event Detail</span>
+      <span class="tag"><span class="dot" style="background: #8b5cf6"></span>Agent</span>
+      <span class="mono" style="color: var(--text-3);">2026-W49</span>
+      <span class="mono" style="color: var(--text-3);">4 篇来源文章</span>
+    </div>
+    <h1>验证门控共享记忆与证据控制实现可靠多Agent执行</h1>
+    <div class="scores">
+      <div class="score-box">
+        <div class="l">Importance · 重要性</div>
+        <div class="v">65<small> / 100</small></div>
+        <div class="bar"><i style="width: 65%; background: var(--accent);"></i></div>
+      </div>
+      <div class="score-box">
+        <div class="l">Novelty · 新颖性</div>
+        <div class="v">65<small> / 100</small></div>
+        <div class="bar"><i style="width: 65%; background: #8b5cf6;"></i></div>
+      </div>
+      <div class="score-box">
+        <div class="l">Impact · 影响力</div>
+        <div class="v">55<small> / 100</small></div>
+        <div class="bar"><i style="width: 55%; background: #10b981;"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <!-- Summary -->
+      <div class="sec reveal">
+        <div class="sec-head"><div><span class="kicker">Summary</span><h2>事件摘要</h2></div></div>
+        <p class="prose" style="white-space:pre-line">核心突破：验证门控共享记忆（ChipArc）与证据分层控制加溯源记忆（CytoCoScientist）在各自领域实现可量化可靠性提升，Agent8088 将该模式产品化
+解决的问题：长时运行或多 Agent LLM 系统面临上下文溢出、错误累积、无法验证完成状态等可靠性瓶颈
+研究价值：提供三种互补的验证门控加持久记忆实现：确定性控制器（ChipArc）、证据分层控制（CytoCoScientist）、代码层安全（Agent8088），覆盖 RTL 生成、生物信息学和小模型通用场景</p>
+        <p class="chain-note">当前可得资料的证据边界（未说明不等于未开展）：ChipArc 仅在 CVDP 非商业子集和 ChipBench 上评估，缺乏独立复现；CytoCoScientist 的 RSI 仅在固定参数下验证；Agent8088 为产品描述缺乏量化基准；Yegge 文章为叙事性回顾而非带基准的技术提案，贡献为机制描述与失败教训</p>
+
+        <details><summary>评分依据 · 价值分 62.0 · 推荐排序分 38.2</summary>
+          <p class="prose">重要性：ChipArc 在 ChipBench 上 38/43 对比 ACE-RTL 34 提供强比较证据（文章0）</p>
+          <p class="prose">新颖性：验证门控共享记忆为明确架构选择且有消融证据，RSI 加证据控制为新颖集成（文章0、1）</p>
+          <p class="prose">影响力：领域特定（RTL、生物信息学、小模型），无生产部署证据（文章0、1、3）</p>
+          <p class="chain-note">价值分 = 40% 重要性 + 30% 新颖性 + 30% 影响力，反映研究或工程贡献。推荐排序分另考虑来源、证据相关性与时效；排序更低不代表价值更低。热度和文章数量不加分。</p>
+        </details>
+      </div>
+
+      <!-- Evidence -->
+      <div class="sec reveal" id="evidence">
+        <div class="sec-head">
+          <div><span class="kicker">Evidence Chain</span><h2>证据链 · 来源文章</h2></div>
+          <span class="hint">Event → Articles → Sources</span>
+        </div>
+        <p class="chain-note">该事件由以下 4 篇来源文章聚类而成，每篇文章可溯源至原始出处。</p>
+
+
+
+        <div class="art" style="--i: 0">
+          <h3><span class="step">A1</span><a href="http://arxiv.org/abs/2611.37679v1" target="_blank" rel="noopener noreferrer">ChipArc: Auditable Multi-Agent RTL Generation, Repair and Optimization with Verifier-Gated Memory</a></h3>
+          <p class="sum">Register-transfer level (RTL) code must be both functionally correct and physically efficient in timing, area, and energy, yet LLM-based RTL agents draft plausible designs without being able to certify correctness or reliably guide repair. We present ChipArc, an auditable multi-agent framework in which models propose RTL and diagnose failures while a deterministic controller verifies each candidate and promotes only strictly verified improvements, recording every decision for offline audit. A key design choice is a single verifier-gated global memory shared across concurrent agents: each...</p>
+
+          <p class="chain-note">文章对本事件的证据相关性 95% · 提出验证门控全局共享记忆与确定性控制器，在 CVDP 和 ChipBench 上提供量化基准，是确定性验证范式的核心贡献</p>
+          <blockquote class="chain-note">A key design choice is a single verifier-gated global memory shared across concurrent agents</blockquote>
+
+          <div class="ameta">
+            <span class="src-tag">arxiv.org · 来源参考评分 90/100
+
+
+            </span>
+            <span>2026-11-27</span>
+            <a class="url" href="http://arxiv.org/abs/2611.37679v1" target="_blank" rel="noopener noreferrer">原文 ↗</a>
+          </div>
+        </div>
+
+
+
+        <div class="art" style="--i: 1">
+          <h3><span class="step">A2</span><a href="http://arxiv.org/abs/2611.37495v1" target="_blank" rel="noopener noreferrer">CytoCoScientist: Within-Task Recursive Self-Improvement for Autonomous Biological Research</a></h3>
+          <p class="sum">We present CytoCoScientist, an autonomous biological research system built for long-horizon scientific exploration that realizes within-task recursive self-improvement (RSI) under fixed model parameters across bioinformatics algorithm development and open-ended bioinformatics inquiry. During a multi-stage investigation, retrieved literature and empirical outcomes continually reshape how hypotheses, computational methods, and analytical workflows are judged and revised, separating whether a result was produced from whether it is admissible to support a conclusion. A central main agent...</p>
+
+          <p class="chain-note">文章对本事件的证据相关性 90% · 在固定参数下实现任务内 RSI，通过证据分层控制和溯源记忆解决自主研究可靠性，提供非确定性验证范式贡献</p>
+          <blockquote class="chain-note">evidence-based control spanning pre-execution checks, layered post-execution review, completion gating, and independent outer-loop meta-review</blockquote>
+
+          <div class="ameta">
+            <span class="src-tag">arxiv.org · 来源参考评分 90/100
+
+
+            </span>
+            <span>2026-11-27</span>
+            <a class="url" href="http://arxiv.org/abs/2611.37495v1" target="_blank" rel="noopener noreferrer">原文 ↗</a>
+          </div>
+        </div>
+
+
+
+        <div class="art" style="--i: 2">
+          <h3><span class="step">A3</span><a href="https://palindromerl.com/blog/agent8088-agentic-harness" target="_blank" rel="noopener noreferrer">Agent8088: Agentic Harness for Making Small Local Models Reliable Agents</a></h3>
+          <p class="sum">Small models fail in fairly predictable ways. Their context overflows without warning, their tool calls come out malformed or pick the wrong tool, they say they’re done when they aren’t, and long runs end up looping or losing their progress. Agent8088 is an open-source agentic harness that reduces these problems with code around the model, through Tool Intelligence, Context Management, Verification-Gated Completion, Grounded Execution, a Reliable Control Loop, Failure Recovery and safety enforced in code. Larger models fail in the same ways, only less often, so it helps them too. It’s also...</p>
+
+          <p class="chain-note">文章对本事件的证据相关性 85% · 以代码层工具智能、上下文管理、验证门控完成和可靠控制环为小模型提供完整 Agent 产品，将验证门控模式产品化</p>
+          <blockquote class="chain-note">Verification-Gated Completion, Grounded Execution, a Reliable Control Loop, Failure Recovery and safety enforced in code</blockquote>
+
+          <div class="ameta">
+            <span class="src-tag">palindromerl.com · 来源参考评分 35/100
+
+
+            </span>
+            <span>2026-11-27</span>
+            <a class="url" href="https://palindromerl.com/blog/agent8088-agentic-harness" target="_blank" rel="noopener noreferrer">原文 ↗</a>
+          </div>
+        </div>
+
+
+        <details><summary>其他相关报道（1 篇）</summary>
+        <div class="art" style="--i: 3">
+          <h3><span class="step">A4</span><a href="https://www.infoq.cn/article/mlLu4wpVJpdb2YYXL84r?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer">年烧百万美元后的多 Agent 大撤退：为什么这位前谷歌架构师年初鼓吹“裁员 50%”，年底却亲手拆掉了 AI 工厂？</a></h3>
+          <p class="sum">翻译｜林绮蓓
+策划｜Tina
+去年底到今年初，拥有四十年编程经验、曾任职于谷歌和亚马逊的资深架构师、前 Sourcegraph 工程负责人兼畅销书《Vibe Coding》作者 Steve Yegge，曾一度让整个技术圈陷入了极度的“失业恐慌”。那会儿，这位硅谷顶级技术老兵不仅四处宣扬“2026 年 IDE 已死”，呼吁程序员“别再盯着自己的代码看了”，更在二月份公开抛出暴论，预言科技大厂将砍掉高达 50% 的软件工程师岗位——因为在他的演示里，二十多个 AI 员工可以 24 小时连轴转写代码，甚至连他完全不懂编程的妻子都能直接上手给游戏写核心功能。顶着大厂首席架构师与《Vibe Coding》布道者的光环，他的每一次发声都像重磅炸弹，让无数开发者陷入深深的焦虑：自己的手艺是不是彻底一文不值了？
+然而，就在全行业还在为“被 AI 替代”而瑟瑟发抖时，这位制造恐慌的探路者自己，却在过去一年里踩出了一条从“狂飙造神”到“亲手拆庙”的惨烈过山车曲线。
+时间倒回 2025 年下半年，离开 Sourcegraph 的 Steve Yegge 怀揣着重构软件工程的巨大野心。为了解决多 Agent 并发时“上下文失忆”和代码冲突的顽疾，他自研了基于 Git 的持久化记忆图谱 Beads，并在 11 月找上 Anthropic 团队，试图游说官方从底层原生支持大规模的“Agent...</p>
+
+          <p class="chain-note">文章对本事件的证据相关性 75% · 描述 Beads 持久化记忆图谱和 Gas Town 多 Agent 工厂的工程实践与失败教训，为共享问题提供真实部署中记忆与协调的失败案例</p>
+          <blockquote class="chain-note">为了解决多 Agent 并发时“上下文失忆”和代码冲突的顽疾，他自研了基于 Git 的持久化记忆图谱 Beads</blockquote>
+
+          <div class="ameta">
+            <span class="src-tag">infoq.cn · 来源参考评分 35/100
+
+
+            </span>
+            <span>2026-11-30</span>
+            <a class="url" href="https://www.infoq.cn/article/mlLu4wpVJpdb2YYXL84r?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer">原文 ↗</a>
+          </div>
+        </div>
+        </details>
+
+
+      </div>
+    </div>
+
+    <!-- 侧栏 -->
+    <aside class="side reveal">
+      <div class="card">
+        <h3>Event Meta</h3>
+        <div class="kv"><span class="k">事件 ID</span><span class="v">38371182</span></div>
+        <div class="kv"><span class="k">分类</span><span class="v">Agent</span></div>
+        <div class="kv"><span class="k">所属周</span><span class="v">2026-W49</span></div>
+        <div class="kv"><span class="k">来源文章</span><span class="v">4 篇</span></div>
+        <div class="kv"><span class="k">独立来源</span><span class="v">4 个</span></div>
+      </div>
+
+      <div class="card">
+        <h3>Sources · 引用来源</h3>
+
+
+        <div class="src-row">
+          <div class="n">arXiv cs.MA</div>
+          <div class="s">
+            <span class="mono">1 篇</span>
+
+            <span class="bar"><i style="width: 100%"></i></span>
+            <span class="mono">trust 100%</span>
+
+          </div>
+        </div>
+
+
+        <div class="src-row">
+          <div class="n">arXiv q-bio.BM</div>
+          <div class="s">
+            <span class="mono">1 篇</span>
+
+            <span class="bar"><i style="width: 100%"></i></span>
+            <span class="mono">trust 100%</span>
+
+          </div>
+        </div>
+
+
+        <div class="src-row">
+          <div class="n">Exa: AI Agents Framework</div>
+          <div class="s">
+            <span class="mono">1 篇</span>
+
+            <span class="bar"><i style="width: 100%"></i></span>
+            <span class="mono">trust 100%</span>
+
+          </div>
+        </div>
+
+
+        <div class="src-row">
+          <div class="n">InfoQ AI</div>
+          <div class="s">
+            <span class="mono">1 篇</span>
+
+            <span class="bar"><i style="width: 100%"></i></span>
+            <span class="mono">trust 100%</span>
+
+          </div>
+        </div>
+
+      </div>
+
+    </aside>
+  </div>
+</div>
+
+<footer><div class="wrap">
+  <span>AI Research Intelligence · Weekly Report Agent</span>
+  <span class="mono">生成于 2026-12-01 09:25 · 2026-W49</span>
+</div></footer>
+</body>
+</html>

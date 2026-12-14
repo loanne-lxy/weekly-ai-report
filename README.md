@@ -95,10 +95,11 @@ python main.py \
 ## 验证与文章去向
 
 ```bash
-python -m unittest tests.test_event_identity tests.test_w44_quality tests.test_article_lineage
 python scripts/article_lineage.py data/runs/2026-W44
 python scripts/evaluate_event_identity.py --run-dir data/runs/2026-W44
 ```
+
+`tests/` 中的测试代码和验收样本仅保留在本地，不随仓库分发。`evaluate_event_identity.py` 需要本地样本；新克隆可通过 `--controls FILE` 指定自行准备的样本。
 
 逐篇去向工具生成 `article_lineage.json` 和 `article_lineage.md`，记录保留分组、审核状态及排除原因。真实聚合验收样本针对冻结 W44 输入；不是任意新周报的通用精确率评测。
 
@@ -120,7 +121,7 @@ python scripts/evaluate_event_identity.py --run-dir data/runs/2026-W44
 | `article_db.py` | `knowledge.db` 中的文章、事件、关联与周报快照 |
 | `generator/research_observations.py` | 有引用校验的跨事件观察与领域信号 |
 | `generator/report_generator.py` / `generator/templates/` | 网站生成与页面模板 |
-| `scripts/` / `tests/` | 逐篇审计、质量验收与回归测试 |
+| `scripts/` | 逐篇审计、质量验收与发布工具 |
 
 五个主要领域：LLM、Agent、AI for Science、设计仿真、数字孪生。来源种子见 `sources.yaml`；运行时来源状态保存在 SQLite。模型、黑名单、类别与评估设置见 `config.yaml`。模型客户端当前固定 `temperature=0`；LangSmith 追踪可通过 `LANGSMITH_TRACING=true` 启用。
 

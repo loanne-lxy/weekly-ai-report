@@ -23,6 +23,8 @@ import sqlite3
 from jinja2 import Environment, FileSystemLoader
 from models.llm_client import LLMClient
 from event_clustering import _clean_category
+from filter.event_editorial import occurrence_bounds
+from filter.quality import parse_date, report_window
 
 logger = logging.getLogger(__name__)
 
@@ -309,6 +311,24 @@ def make_event_slugs(all_events: list[dict]) -> dict[str, str]:
     return {e["id"]: _slug(e) for e in all_events}
 
 
+def select_top_events(ranked_events: list[dict], cutoff: datetime | str | None) -> list[dict]:
+    """Select the homepage five from events already sorted by recommendation score."""
+    eligible = [e for e in ranked_events if e.get("top_eligible") and e.get("quality_status") == "passed"]
+    end = parse_date(cutoff)
+    if end is None:
+        return eligible[:5]
+    start, end = report_window(end)
+    current = []
+    for event in eligible:
+        bounds = occurrence_bounds(event.get("event_occurrence"))
+        if bounds and (bounds[1] < start or bounds[0] > end):
+            continue
+        current.append(event)
+        if len(current) == 5:
+            break
+    return current
+
+
 def generate_report(
     articles: list[dict],
     config: dict,
@@ -321,6 +341,7 @@ def generate_report(
     generated_at: str | None = None,
     db_path: str = "data/knowledge.db",
     analysis: dict | None = None,
+    report_cutoff: datetime | str | None = None,
 ) -> str:
     """
     从 knowledge.db 读取 Events 并生成 HTML 周报。
@@ -335,6 +356,7 @@ def generate_report(
         trends: 现成趋势文案（跳过 LLM，用于重渲旧周保留原文案）
         domain_summaries: 现成领域摘要（同上）
         generated_at: 现成时间戳（重渲时保留原日期）
+        report_cutoff: 用于首页精选的报告截止时间
     """
     # ── 1. 从 knowledge.db 读取数据 ──────────────────────
     data = _query_knowledge_db(week_label, db_path)
@@ -393,7 +415,7 @@ def generate_report(
             item["cat"] = cat_name
             all_events.append(item)
     all_events.sort(key=lambda e: (-(e.get("final_score") or 0), -(e.get("importance") or 0), e.get("title", "")))
-    top_events = [e for e in all_events if e.get("top_eligible") and e.get("quality_status") == "passed"][:5]
+    top_events = select_top_events(all_events, report_cutoff)
 
     # 事件 slug 与证据链：Event → Articles → Sources
     event_slugs = make_event_slugs(all_events)

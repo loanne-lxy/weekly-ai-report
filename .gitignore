@@ -25,6 +25,7 @@ venv/
 # Output artifacts
 output/
 baseline/
+/archive/baseline_*
 
 # Temp / misc
 sketches/

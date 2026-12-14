@@ -10,7 +10,7 @@ def synthesize(llm, events, _scope="all"):
     eligible = [e for e in events if e.get("top_eligible") and e.get("quality_status") == "passed"]
     # Balance domains and bound context so high-volume categories cannot dominate.
     selected, counts = [], {}
-    for e in sorted(eligible, key=lambda e: e.get("final_score", 0), reverse=True):
+    for e in sorted(eligible, key=lambda e: e.get("technical_rank_score", e.get("final_score", 0)), reverse=True):
         category = e["category"]
         if counts.get(category, 0) < 3:
             selected.append(e)

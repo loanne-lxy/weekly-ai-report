@@ -12,7 +12,7 @@ from filter.event_curator import EventCurator
 from event_clustering import coherent_groups, coherence
 from filter.scoring import score_event, compute_final_score
 from article_db import KnowledgeStore
-from generator.report_generator import _query_knowledge_db
+from generator.report_generator import _query_knowledge_db, select_top_events
 from generator.research_observations import synthesize
 from main import _dedup_events
 
@@ -33,6 +33,81 @@ def result(indices=None):
       "evidence": [{"index": i, "relevance": 0.95, "reason": "describes evidence checking", "quote": TEXT} for i in ids]}
 
 class QualityTests(unittest.TestCase):
+    def test_event_occurrence_changes_recency_without_changing_value(self):
+        quote = "The model was released October 16, 2026, with downloadable model weights."
+        art = {**article(date="2026-10-25T00:00:00Z"), "summary": quote}
+        evt = {"articles": [art], "article_indices": [0]}
+        data = result()
+        data["evidence"][0]["quote"] = quote
+        data["event_occurrence"] = {"basis": "explicit_date", "date": "2026-10-16",
+                                    "index": 0, "quote": quote}
+        curator = EventCurator(None)
+        built = curator._build(evt, data, np.eye(1))
+        self.assertEqual(built["event_occurrence"]["start"], "2026-10-16T00:00:00+00:00")
+        cutoff = parse_date("2026-10-26T00:00:01Z")
+        scores = {**built, "evidence_relevance": 0.95}
+        baseline = score_event([art], scores, now=cutoff)
+        corrected = score_event([art], scores, now=cutoff, event_occurrence=built["event_occurrence"])
+        self.assertEqual(corrected["value_score"], baseline["value_score"])
+        self.assertLess(corrected["recency"], baseline["recency"])
+        self.assertLess(corrected["final_score"], baseline["final_score"])
+        data["event_occurrence"]["date"] = "2026-10-22"
+        self.assertNotIn("event_occurrence", curator._build(evt, data, np.eye(1)))
+
+    def test_editorial_metadata_requires_current_member_and_grounded_announcement(self):
+        quote = "We're introducing our new flagship model for your most demanding work."
+        articles = [article(0), {**article(1), "summary": quote}]
+        evt = {"articles": articles, "article_indices": [0, 1]}
+        data = result([1])
+        data["evidence"][0]["quote"] = quote
+        data["event_occurrence"] = {"basis": "announcement", "index": 1, "quote": quote}
+        data["reader_significance"] = {"level": "major", "index": 1, "quote": quote,
+                                       "reason": "新一代通用旗舰已经正式公布，影响后续模型选型。"}
+        curator = EventCurator(None)
+        built = curator._build(evt, data, np.eye(2))
+        self.assertEqual(built["event_occurrence"]["start"], "2026-10-22T00:00:00+00:00")
+        self.assertEqual(built["reader_significance"]["url"], articles[1]["url"])
+        data["reader_significance"]["index"] = 0
+        self.assertNotIn("reader_significance", curator._build(evt, data, np.eye(2)))
+        quote = "We will release our new flagship model next week."
+        articles[1]["summary"] = quote
+        data["evidence"][0]["quote"] = data["event_occurrence"]["quote"] = quote
+        self.assertNotIn("event_occurrence", curator._build(evt, data, np.eye(2)))
+
+    def test_homepage_keeps_score_order_after_occurrence_window_filter(self):
+        def event(title, date=None):
+            result = {"title": title, "top_eligible": True, "quality_status": "passed"}
+            if date:
+                timestamp = date + "T00:00:00+00:00"
+                result["event_occurrence"] = {"start": timestamp, "end": timestamp}
+            return result
+
+        baseline = [event(str(i)) for i in range(6)]
+        old_release = event("old review", "2026-10-15")
+        outside_cutoff = event("future", "2026-10-27")
+        later = event("significant update", "2026-10-24")
+        later["reader_significance"] = {"level": "major"}
+        ranked = [old_release, outside_cutoff, *baseline, later]
+        cutoff = "2026-10-26T00:00:01Z"
+        self.assertEqual(select_top_events(ranked, cutoff), baseline[:5])
+
+    def test_reader_significance_uses_same_recommendation_formula_for_news_and_research(self):
+        cutoff = parse_date("2026-10-26T00:00:01Z")
+        report = article(date="2026-10-24T00:00:00Z")
+        thin = {"importance": .4, "novelty": .3, "impact": .4, "evidence_relevance": .85}
+        strong = {"importance": .8, "novelty": .8, "impact": .8, "evidence_relevance": .95}
+        old = score_event([report], thin, now=cutoff)
+        news = score_event([report], thin, now=cutoff, reader_significance={"level": "major"})
+        research = score_event([report], strong, now=cutoff, reader_significance={"level": "material"})
+        self.assertGreater(news["final_score"], old["final_score"])
+        self.assertLess(news["final_score"], research["final_score"])
+        self.assertEqual(news["value_score"], old["value_score"])
+        self.assertEqual(news["technical_rank_score"], old["final_score"])
+        self.assertAlmostEqual(news["final_score"], .6 * news["technical_rank_score"] + .4 * news["reader_score"], places=3)
+        undated = score_event([{**report, "published": ""}], thin, now=cutoff,
+                              reader_significance={"level": "major"})
+        self.assertIsNone(undated["reader_score"])
+
     def test_exa_requests_exact_frozen_seven_days(self):
         from unittest.mock import patch, AsyncMock
         from types import SimpleNamespace

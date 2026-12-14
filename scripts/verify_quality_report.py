@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from bs4 import BeautifulSoup
 from filter.quality import parse_date
-from generator.report_generator import _query_knowledge_db
+from generator.report_generator import _query_knowledge_db, select_top_events
 
 p=argparse.ArgumentParser()
 p.add_argument("--data-dir",required=True)
@@ -64,7 +64,7 @@ for e in events:
 html=BeautifulSoup((root/"index.html").read_text(),"html.parser")
 section=html.find("h2",string="本周核心事件").find_parent("section")
 actual=[el.get_text(strip=True) for el in section.select("h3")]
-expected=[e["title"] for e in sorted(events,key=lambda e:(-e["final_score"],-e["importance"],e["title"])) if e["top_eligible"]][:5]
+expected=[e["title"] for e in select_top_events(events, audit["window_end"])]
 assert actual==expected,"Top Events ranking mismatch"
 for page in root.rglob("*.html"):
     soup=BeautifulSoup(page.read_text(),"html.parser")

@@ -97,7 +97,9 @@ Only JSON, no markdown. Do not aim for a prescribed score average.
             if result is None:
                 raise ValueError("Scoring failed for " + event["title"])
         result["evidence_relevance"] = min(relevance.values())
-        scored = score_event(arts, result, category=event["category"], now=cutoff)
+        scored = score_event(arts, result, category=event["category"], now=cutoff,
+                             event_occurrence=event.get("event_occurrence"),
+                             reader_significance=event.get("reader_significance"))
         scored["score_evidence"] = {name: {**result["score_evidence"][name], "url": core[result["score_evidence"][name]["article_index"]]["url"]} for name in DIMENSIONS}
         scored["scoring_rubric"] = "value-v2"
         return event["id"], scored
@@ -124,7 +126,8 @@ Only JSON, no markdown. Do not aim for a prescribed score average.
         preview.commit()
     analysis = json.loads((Path("output") / week / "research_observations.json").read_text())
     config["output"]["dir"] = str(out / "site")
-    generate_report([], config, week, db_path=str(out / "knowledge.db"), analysis=analysis)
+    generate_report([], config, week, db_path=str(out / "knowledge.db"), analysis=analysis,
+                    report_cutoff=cutoff)
     # Preserve the preview's existing history navigation without changing production.
     homepage = (out / "site" / week / "index.html").read_text()
     for previous in set(re.findall(r"\.\./(\d{4}-W\d{2})/", homepage)):

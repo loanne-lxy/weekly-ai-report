@@ -2,7 +2,7 @@
 
 面向研究与工程读者的 AI 周报流水线：从 RSS、arXiv、GitHub、Exa 等来源获取文章，完成质量审核、语义聚合、评分与有证据支持的研究观察，生成以事件和研究议题为单位的网站。
 
-**[查看 W44 周报](https://loanne-lxy.github.io/weekly-ai-report/2026-W44/)**
+**[查看最新周报](https://loanne-lxy.github.io/weekly-ai-report/)**
 
 ## 页面预览
 
@@ -49,7 +49,7 @@
 - **预处理**：清理网页噪声，常规运行先尝试恢复过短正文；已知日期超窗、正文不足或缺少文章身份的信息会被排除。未知日期单独标记，不能进入 Top Events。
 - **内容审核**：相关性提示词与模型判断决定是否保留，代码校验原文引句、成员覆盖和证据相关性。分类不匹配不能单独作为明确 AI 研究无关的依据。
 - **来源与证据分开**：来源质量是出版方参考指标，不能替代文章对当前事件的证据相关性；每个成员需有原文支持，相关性至少为 0.75。
-- **可解释评分**：Importance、Novelty、Impact 均为 0–1，附评分理由。技术分权重为 85%，来源质量与新鲜度为 15%，再乘以证据相关性与时间衰减；文章数量不直接提高置信度。
+- **可解释评分**：技术推荐分结合技术价值、来源、新鲜度、证据相关性与时间衰减。有原文支持的读者相关性时，推荐排序分按 60% 技术推荐分和 40% 读者相关性分计算。可核实的事件发生日期用于时效评分。首页直接取报告窗口内通过审核的前五条，研究观察按技术推荐分取材。
 - **可追溯输出**：摘要按“核心突破—解决的问题—研究价值”组织；核心证据优先展示。研究观察引用多个事件，领域信号描述具体进展，并保留证据局限。
 - **按周替换**：同一周重跑替换该周事件和关联快照；历史周报保留。不会为填满空领域而把旧文章混入本周。
 
@@ -126,15 +126,18 @@ python scripts/evaluate_event_identity.py --run-dir data/runs/2026-W44
 
 ## 发布到 GitHub Pages
 
-[部署工作流](.github/workflows/deploy.yml) 在 `master` 上的 `output/**` 变更推送后执行，也支持手动触发。先验证生成结果，再提交对应周目录。`output/` 默认被忽略，因此新增产物需要显式加入：
+`scripts/weekly_run.sh` 只生成本地周报。审阅后，将命令里的周标签替换为本次准备发布的一期，检查暂存差异，再提交和推送。
 
 ```bash
-git add -f output/2026-W44
-git commit -m "deploy validated W44 report"
+python3 scripts/publish_weekly.py stage 2026-W51
+git diff --cached --stat
+git commit -m "deploy validated weekly report"
 git push origin master
 ```
 
-工作流上传整个 `output/` 并部署 GitHub Pages。仅更新代码或 README 不会触发页面重新部署。定时任务可调用 `venv/bin/python main.py`；自动发布前应增加验证步骤，避免将生成失败或不完整的周报直接推送。
+`stage` 仅暂存选定周报，并停止跟踪其它周报、`baseline/` 及 `archive/baseline_*` 产物。本地文件继续保留，`baseline_runner.py` 仍用于基线试验。已经提交的文件仍可从旧 Git 提交读取。
+
+[部署工作流](.github/workflows/deploy.yml) 在 `master` 上的 `output/**` 变更推送后运行，也支持手动触发。公网根地址跳转到最新一期，最新一期及之前三个 ISO 周保留各自的原有链接。部署从旧 Git 提交取回已经停止跟踪的近三周页面。如果缺少其中一期，构建会报出缺失的周报并保留上一次部署。更早的周报留在本地，本地历史导航可继续使用。
 
 ---
 

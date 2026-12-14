@@ -1,4 +1,4 @@
-"""Evidence-weighted event ranking.
+"""Evidence-weighted technical ranking and reader recommendations.
 
 Normalized technical scores (85%) plus publisher/freshness context (15%),
 multiplied by evidence relevance and time decay. Counts and popularity do not
@@ -10,6 +10,8 @@ import math
 import logging
 from datetime import datetime, timezone
 from typing import Any
+
+from filter.event_editorial import READER_SIGNIFICANCE, occurrence_bounds
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +63,8 @@ _DEFAULT_SOURCE_SCORE = 0.35  # Unknown sources
 # Half-life configs by event type hint
 _BREAKING_HALF_LIFE = 3.0   # days
 _DEEP_HALF_LIFE = 14.0      # days
+_READER_HALF_LIFE = 14.0   # days
+_READER_WEIGHT = 0.40
 
 
 def _parse_published(iso_str):
@@ -90,6 +94,8 @@ def np_max(vals: list[float]) -> float:
 def compute_objective_metrics(
     articles: list[dict[str, Any]],
     now: datetime | None = None,
+    *,
+    occurred_at: datetime | None = None,
 ) -> dict[str, float]:
     """
     Compute objective metrics for an event's article cluster.
@@ -114,21 +120,17 @@ def compute_objective_metrics(
     # Coverage: how many articles in this event (saturates at 5)
     coverage = min(n / 5.0, 1.0)
 
-    # Recency: sigmoid with 48h half-life
+    # Recency uses the confirmed occurrence when available.
     published_times = [
         _parse_published(a.get("published")) for a in articles
     ]
     valid_times = [t for t in published_times if t is not None]
 
-    if valid_times:
-        # Use the most recent article's time
-        latest = max(valid_times)
+    latest = occurred_at or max(valid_times, default=None)
+    if latest:
         hours_ago = (now - latest).total_seconds() / 3600.0
-        # Sigmoid: 1 / (1 + exp(k * hours_ago)), k chosen so recency=0.5 at 48h
-        k = math.log(2) / 48.0
         recency = math.exp(-math.log(2) * max(hours_ago, 0) / 48.0)
     else:
-        # No published date — assume very recent
         recency = 0.0
 
     # Source Quality
@@ -170,6 +172,8 @@ def compute_time_decay(
     articles: list[dict[str, Any]],
     half_life: float = _BREAKING_HALF_LIFE,
     now: datetime | None = None,
+    *,
+    occurred_at: datetime | None = None,
 ) -> float:
     """
     Compute time decay factor for an event.
@@ -184,11 +188,10 @@ def compute_time_decay(
     ]
     valid_times = [t for t in published_times if t is not None]
 
-    if not valid_times:
+    earliest = occurred_at or min(valid_times, default=None)
+    if not earliest:
         return 0.5  # Unknown time cannot imply freshness
 
-    # Use earliest article as event start
-    earliest = min(valid_times)
     days_ago = (now - earliest).total_seconds() / 86400.0
 
     # exp(-ln2 * days / half_life)
@@ -264,6 +267,9 @@ def score_event(
     llm_scores: dict[str, float],
     category: str = "",
     now: datetime | None = None,
+    *,
+    event_occurrence: dict[str, Any] | None = None,
+    reader_significance: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Full scoring pipeline for one event.
@@ -273,18 +279,33 @@ def score_event(
     if now is None:
         now = datetime.now(timezone.utc)
 
-    # 1. Objective metrics
-    obj = compute_objective_metrics(articles, now)
+    bounds = occurrence_bounds(event_occurrence)
+    occurred_at = min(bounds[1], now) if bounds and bounds[0] <= now else None
+    obj = compute_objective_metrics(articles, now, occurred_at=occurred_at)
 
     # 2. Time decay
     importance_raw = llm_scores.get("importance", 0.5)
     half_life = 14.0 if any("arxiv" in a.get("source_name", "").lower() or "arxiv.org" in a.get("url", "") for a in articles) else select_half_life(category, obj["time_span_days"], importance_raw)
-    decay = compute_time_decay(articles, half_life, now)
+    decay = compute_time_decay(articles, half_life, now, occurred_at=occurred_at)
 
     # 3. Final score
     final = compute_final_score(
         llm_scores, obj, len(articles), decay
     )
+    technical_rank_score = final["final_score"]
+    reader_score = None
+    if reader_significance and final["confidence"] >= 0.75:
+        level = reader_significance.get("level")
+        significance = READER_SIGNIFICANCE.get(level) if isinstance(level, str) else None
+        if significance is not None:
+            published = (_parse_published(article.get("published")) for article in articles)
+            reader_time = occurred_at or min((stamp for stamp in published if stamp), default=None)
+            if reader_time is not None and reader_time <= now:
+                age_days = (now - reader_time).total_seconds() / 86400.0
+                reader_score = significance * 2 ** (-age_days / _READER_HALF_LIFE)
+    final_score = technical_rank_score
+    if reader_score is not None:
+        final_score = round((1 - _READER_WEIGHT) * technical_rank_score + _READER_WEIGHT * reader_score, 4)
 
     return {
         # LLM scores
@@ -303,7 +324,9 @@ def score_event(
         "source_diversity": obj["source_diversity"],
         "article_quality": obj["article_quality"],
         # Final
-        "final_score": final["final_score"],
+        "final_score": final_score,
+        "technical_rank_score": technical_rank_score,
+        "reader_score": round(reader_score, 4) if reader_score is not None else None,
         "llm_part": final["llm_part"],
         "value_score": compute_value_score(llm_scores),
         "obj_part": final["obj_part"],

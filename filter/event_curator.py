@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 import numpy as np
 from event_clustering import _clean_category, coherence
+from filter.event_editorial import ground_occurrence, ground_reader_significance
 from filter.quality import score_number, grounded_limitations
 
 logger = logging.getLogger(__name__)
@@ -198,6 +199,8 @@ Unrelated articles get separate groups. This is a compact proposal, not final ap
         result = {**evt, "articles": arts, "article_indices": ids,
                   "article_count": len(arts), "is_relevant": data.get("is_relevant") is True,
                   "quality_reasons": [], "top_eligible": False}
+        result.pop("event_occurrence", None)
+        result.pop("reader_significance", None)
         # A split child must not inherit pair evidence about siblings outside it.
         member_urls = {a["url"] for a in arts}
         for field in ("identity_checks", "identity_conflicts"):
@@ -273,4 +276,12 @@ Unrelated articles get separate groups. This is a compact proposal, not final ap
                       coherence_status="measured" if len(ids)>1 else "not_applicable", quality_status="passed" if dated else "date_unverified",
                       quality_reasons=[] if dated else ["publication_date_unknown"], top_eligible=dated,
                       limitations=grounded_limitations(data.get("limitations", "未提供独立复现信息"), arts)[:500])
+        members = {index: arts[position] for index, position in local.items()}
+        if grouping_type == "news_event":
+            occurrence = ground_occurrence(data.get("event_occurrence"), members)
+            if occurrence:
+                result["event_occurrence"] = occurrence
+        significance = ground_reader_significance(data.get("reader_significance"), members)
+        if significance:
+            result["reader_significance"] = significance
         return result

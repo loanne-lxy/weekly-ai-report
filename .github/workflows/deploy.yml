@@ -23,13 +23,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/configure-pages@v5
 
-      - name: Upload output directory
+      - name: Build recent-week site
+        run: python3 scripts/publish_weekly.py build "$RUNNER_TEMP/weekly-report-pages"
+
+      - name: Upload recent-week site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./output
+          path: ${{ runner.temp }}/weekly-report-pages
 
       - name: Deploy
         id: deployment

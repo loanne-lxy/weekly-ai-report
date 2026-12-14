@@ -307,6 +307,8 @@ async def _run_pipeline(
                     llm_scores,
                     category=evt.get("category", ""),
                     now=end,
+                    event_occurrence=evt.get("event_occurrence"),
+                    reader_significance=evt.get("reader_significance"),
                 )
                 evt.update(scoring)
                 scored_events.append(evt)
@@ -500,6 +502,7 @@ async def _run_pipeline(
             archived_count=newly_archived_val,
             db_path=os.path.join(DATA_DIR, "knowledge.db"),
             generated_at=end.astimezone(__import__("zoneinfo").ZoneInfo("Asia/Shanghai")).strftime("%Y-%m-%d %H:%M"),
+            report_cutoff=end,
         )
         logger.info(f"Report saved to: {report_path}")
 
